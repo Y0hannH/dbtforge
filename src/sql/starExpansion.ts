@@ -6,7 +6,7 @@
 
 import type { SourceRef } from './aliasParser';
 import type { CteColumn } from './cteColumns';
-import { describeOutput, stripDelimiters } from './cteParser';
+import { describeOutput, selectListStart, stripDelimiters } from './cteParser';
 import { findTopLevelKeyword, skipIgnorable, splitTopLevel } from './scanner';
 import type { UnqualifiedOrigin } from './unqualifiedSource';
 import { enclosingStatement, singleOrigin } from './unqualifiedSource';
@@ -38,6 +38,24 @@ export function findExpandableStar(
   documentText: string,
   offset: number,
 ): ExpandableStar | undefined {
+  const star = findStar(documentText, offset);
+  return star?.origin ? { ...star, origin: star.origin } : undefined;
+}
+
+/** A `*` under the cursor, whether or not the table it reads could be told. */
+export interface StarAtCursor {
+  start: number;
+  end: number;
+  qualifier?: string;
+  /** Absent when the star reads more than one table, or a table this can't name. */
+  origin?: UnqualifiedOrigin;
+}
+
+/**
+ * The `*` at `offset`, even when what it reads can't be told — so that the editor can say why
+ * there is nothing to offer, rather than "no code actions" on a star that is plainly there.
+ */
+export function findStar(documentText: string, offset: number): StarAtCursor | undefined {
   const statement = enclosingStatement(documentText, offset);
   if (!statement) return undefined;
   const { text } = statement;
@@ -54,12 +72,11 @@ export function findExpandableStar(
   if (cursor < start || cursor > end) return undefined;
 
   const origin = starOrigin(text, statement.earlierCtes, token.qualifier);
-  if (!origin) return undefined;
   return {
     start: statement.start + start,
     end: statement.start + end,
     ...(token.qualifier ? { qualifier: token.qualifier } : {}),
-    origin,
+    ...(origin ? { origin } : {}),
   };
 }
 
@@ -77,7 +94,7 @@ export interface SelectListItem {
 export function selectListItems(statement: string): SelectListItem[] | undefined {
   const selectIndex = findTopLevelKeyword(statement, 'select', 0);
   if (selectIndex === -1) return undefined;
-  const listStart = selectIndex + 'select'.length;
+  const listStart = selectListStart(statement, selectIndex);
   const fromIndex = findTopLevelKeyword(statement, 'from', listStart);
   if (fromIndex === -1) return undefined;
 
