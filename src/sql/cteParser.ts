@@ -334,7 +334,8 @@ function firstOf(text: string, words: string[], from: number, to: number): numbe
   return earliest;
 }
 
-function extractColumnAlias(expression: string): string | undefined {
+/** The output name of one SELECT list item, when it can be read off the text. */
+export function extractColumnAlias(expression: string): string | undefined {
   const trimmed = expression.trim();
   if (!trimmed) return undefined;
 

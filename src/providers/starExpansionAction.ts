@@ -52,7 +52,7 @@ export class StarExpansionProvider implements vscode.CodeActionProvider {
 }
 
 /** Columns of a model or source as catalog.json knows them, in the table's own order. */
-function catalogColumns(index: DbtProjectIndex, source: SourceRef): CteColumn[] | undefined {
+export function catalogColumns(index: DbtProjectIndex, source: SourceRef): CteColumn[] | undefined {
   // A version pinned by an expression could be any of them.
   if (source.kind === 'ref' && source.versionUnreadable) return undefined;
   const uniqueId =

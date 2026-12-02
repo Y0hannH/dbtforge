@@ -10,6 +10,10 @@ All notable changes to the dbt Forge extension are documented in this file.
   - **Trailing or leading commas**, set by `dbtForge.expandStarCommas`.
   - **Offered only when the list is complete.** A join, a comma join, `* exclude (…)`, a later `UNION` branch, an unbuilt model, a CTE with an expression that has no name (`count(*)`) or that mixes `*` with other columns: no lightbulb, rather than a list that silently changes what the model outputs. A column whose name would need quotes cancels it too, since how to quote it is the adapter's business.
   - Refs [#60](https://github.com/Y0hannH/dbtforge/issues/60).
+- **A Columns section in the Parents / Children / Tests panel.** Under Tests, the model's final columns, so a long chain of CTEs doesn't hide what the model actually outputs.
+  - **From `catalog.json`, with their types**, once the model is built and `dbt docs generate` has run: the table as downstream models see it. Otherwise **from the file's final `SELECT`**, following a `select * from final` into that CTE, with the same rule as *Expand \*\**: the whole list or none, never a list one column short.
+  - **Click a column to jump to it** — in the final `SELECT`, or in the CTE it passes through on a `select *`. Hovering shows its description from the `.yml`.
+  - Re-read on save, so the list and the jump targets follow the file being edited.
 
 ## [0.24.0] - 2026-11-17
 

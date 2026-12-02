@@ -43,36 +43,56 @@ export function findExpandableStar(
   const { text } = statement;
   const cursor = offset - statement.start;
 
-  // The first SELECT only: a UNION's later branches read other tables, and a subquery's star is
-  // in a statement this doesn't model.
-  const selectIndex = findTopLevelKeyword(text, 'select', 0);
+  const items = selectListItems(text);
+  const item = items?.find((candidate) => cursor >= candidate.start && cursor <= candidate.end);
+  if (!item) return undefined;
+
+  const token = starToken(item.text);
+  if (!token) return undefined;
+  const start = item.start + token.start;
+  const end = item.start + token.end;
+  if (cursor < start || cursor > end) return undefined;
+
+  const origin = starOrigin(text, statement.earlierCtes, token.qualifier);
+  if (!origin) return undefined;
+  return {
+    start: statement.start + start,
+    end: statement.start + end,
+    ...(token.qualifier ? { qualifier: token.qualifier } : {}),
+    origin,
+  };
+}
+
+export interface SelectListItem {
+  /** Offsets in the statement, the surrounding whitespace and comments included. */
+  start: number;
+  end: number;
+  text: string;
+}
+
+/**
+ * The items of a statement's first SELECT list, with where each sits. The first SELECT only: a
+ * UNION's later branches take their names from it, and a subquery's list is another statement.
+ */
+export function selectListItems(statement: string): SelectListItem[] | undefined {
+  const selectIndex = findTopLevelKeyword(statement, 'select', 0);
   if (selectIndex === -1) return undefined;
   const listStart = selectIndex + 'select'.length;
-  const fromIndex = findTopLevelKeyword(text, 'from', listStart);
-  if (fromIndex === -1 || cursor < listStart || cursor > fromIndex) return undefined;
+  const fromIndex = findTopLevelKeyword(statement, 'from', listStart);
+  if (fromIndex === -1) return undefined;
 
+  const items: SelectListItem[] = [];
   let itemStart = listStart;
-  for (const item of splitTopLevel(text.slice(listStart, fromIndex), ',')) {
-    const itemEnd = itemStart + item.length;
-    if (cursor >= itemStart && cursor <= itemEnd) {
-      const token = starToken(item);
-      if (!token) return undefined;
-      const start = itemStart + token.start;
-      const end = itemStart + token.end;
-      if (cursor < start || cursor > end) return undefined;
-
-      const origin = starOrigin(text, statement.earlierCtes, token.qualifier);
-      if (!origin) return undefined;
-      return {
-        start: statement.start + start,
-        end: statement.start + end,
-        ...(token.qualifier ? { qualifier: token.qualifier } : {}),
-        origin,
-      };
-    }
-    itemStart = itemEnd + 1;
+  for (const text of splitTopLevel(statement.slice(listStart, fromIndex), ',')) {
+    items.push({ start: itemStart, end: itemStart + text.length, text });
+    itemStart += text.length + 1;
   }
-  return undefined;
+  return items;
+}
+
+/** Whether a SELECT list item is a bare `*` or `alias.*`. */
+export function isStarItem(item: string): boolean {
+  return starToken(item) !== undefined;
 }
 
 /** The star token of a SELECT list item, when the item is nothing else. */
