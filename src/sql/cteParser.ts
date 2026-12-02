@@ -48,6 +48,12 @@ export interface CteDefinition {
   columns: string[];
   /** Present when the SELECT list also expands into columns that aren't named in the text. */
   expansion?: CteExpansion;
+  /**
+   * The SELECT list has an item whose output name can't be read (`count(*)`, `x::int`), so
+   * `columns` leaves it out. Harmless for a suggestion list; fatal for anything that writes the
+   * columns back out, which would silently drop one.
+   */
+  unnamed?: true;
   /** Offset just past the CTE's opening parenthesis. */
   bodyStart: number;
   /** Offset of the CTE's closing parenthesis. */
@@ -151,6 +157,7 @@ function parseWithClause(sql: string): WithClause | undefined {
       nameStart: name.startIndex,
       columns: output.columns,
       ...(output.expansion ? { expansion: output.expansion } : {}),
+      ...(output.unnamed ? { unnamed: true as const } : {}),
       bodyStart,
       bodyEnd,
     });
@@ -198,9 +205,11 @@ const SINGLE_TABLE = new RegExp(
   'is',
 );
 
-interface SelectOutput {
+export interface SelectOutput {
   columns: string[];
   expansion?: CteExpansion;
+  /** An item of the list has no name this parser can read. */
+  unnamed?: true;
 }
 
 /**
@@ -223,11 +232,26 @@ function readColumnList(list: string): string[] | undefined {
   return names.length > 0 ? names : undefined;
 }
 
-function describeOutput(body: string): SelectOutput {
+/**
+ * Where the column list of the SELECT at `selectIndex` starts: past `DISTINCT` or `ALL`, which
+ * qualify the whole list. Read as part of the first item, they made `select distinct a` lose `a`
+ * and `select distinct *` lose its star.
+ */
+export function selectListStart(sql: string, selectIndex: number): number {
+  const afterSelect = selectIndex + 'select'.length;
+  const next = skipIgnorable(sql, afterSelect);
+  for (const word of ['distinct', 'all']) {
+    if (matchesWordAt(sql, next, word)) return next + word.length;
+  }
+  return afterSelect;
+}
+
+/** What the first SELECT of `body` outputs: the columns it names, and what its `*` reads. */
+export function describeOutput(body: string): SelectOutput {
   const selectIndex = findTopLevelKeyword(body, 'select', 0);
   if (selectIndex === -1) return { columns: [] };
 
-  const listStart = selectIndex + 'select'.length;
+  const listStart = selectListStart(body, selectIndex);
   const fromIndex = findTopLevelKeyword(body, 'from', listStart);
   const columnList = body.slice(listStart, fromIndex === -1 ? body.length : fromIndex);
 
@@ -235,6 +259,7 @@ function describeOutput(body: string): SelectOutput {
   const qualifiers: string[] = [];
   let expands = false;
   let unreadable = false;
+  let unnamed = false;
 
   for (const item of splitTopLevel(columnList, ',')) {
     // Comments are dropped for recognising a star or a macro only: a `-- note` above `*` is still
@@ -258,13 +283,16 @@ function describeOutput(body: string): SelectOutput {
     } else if (BARE_JINJA_ITEM.test(trimmed)) {
       expands = true;
       unreadable = true;
+    } else {
+      unnamed = true;
     }
   }
 
-  if (!expands) return { columns };
+  const flag = unnamed ? { unnamed: true as const } : {};
+  if (!expands) return { columns, ...flag };
 
   const source = unreadable ? undefined : resolveExpansionSource(body, fromIndex, qualifiers);
-  return { columns, expansion: source ? { source } : {} };
+  return { columns, expansion: source ? { source } : {}, ...flag };
 }
 
 /**
@@ -320,7 +348,8 @@ function firstOf(text: string, words: string[], from: number, to: number): numbe
   return earliest;
 }
 
-function extractColumnAlias(expression: string): string | undefined {
+/** The output name of one SELECT list item, when it can be read off the text. */
+export function extractColumnAlias(expression: string): string | undefined {
   const trimmed = expression.trim();
   if (!trimmed) return undefined;
 
