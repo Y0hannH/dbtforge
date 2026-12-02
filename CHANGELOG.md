@@ -5,11 +5,15 @@ All notable changes to the dbt Forge extension are documented in this file.
 ## [Unreleased]
 
 ### Added
-- **Expand `*` into its columns.** With the cursor on a `*` or `alias.*` in a `SELECT` list, the lightbulb (`Ctrl+.`) offers *Expand \* into N columns*, which replaces it with the columns it stands for, one per line, aligned on where the `*` stood.
+- **Expand `*` into its columns.** With the cursor on a `*` or `alias.*` in a `SELECT` list, the lightbulb (or `Ctrl+.`, or right-click → *Refactor…*) offers *Expand \* into N columns*, which replaces it with the columns it stands for, one per line, aligned on where the `*` stood.
   - **Columns come in the table's own order**: from `catalog.json` for a model or source (so `dbt docs generate` must have run since the model was built), or from the `SELECT` list of a CTE in the same file — `select * from final` included.
   - **Trailing or leading commas**, set by `dbtForge.expandStarCommas`.
+  - **When it can't expand, it says why.** The lightbulb only appears when the action can run, but `Ctrl+.` or right-click → *Refactor…* on the `*` lists it greyed out with the reason — the model isn't in `catalog.json` yet, the `*` reads a join — rather than "No code actions available".
   - **Offered only when the list is complete.** A join, a comma join, `* exclude (…)`, a later `UNION` branch, an unbuilt model, a CTE with an expression that has no name (`count(*)`) or that mixes `*` with other columns: no lightbulb, rather than a list that silently changes what the model outputs. A column whose name would need quotes cancels it too, since how to quote it is the adapter's business.
   - Refs [#60](https://github.com/Y0hannH/dbtforge/issues/60).
+
+### Fixed
+- **`select distinct a, b` names its columns.** `DISTINCT` was read as part of the first column, so a CTE written that way completed without that column, and `select distinct *` was not recognised as a star.
 
 ## [0.24.0] - 2026-11-17
 

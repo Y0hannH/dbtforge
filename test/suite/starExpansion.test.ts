@@ -3,7 +3,12 @@ import { test } from 'node:test';
 import { strict as assert } from 'assert';
 
 import type { SourceRef } from '../../src/sql/aliasParser';
-import { findExpandableStar, formatExpansion, starColumns } from '../../src/sql/starExpansion';
+import {
+  findExpandableStar,
+  findStar,
+  formatExpansion,
+  starColumns,
+} from '../../src/sql/starExpansion';
 
 const CATALOG: Record<string, string[]> = {
   orders: ['order_id', 'customer_id', 'amount'],
@@ -144,4 +149,24 @@ void test('format: qualified', () => {
 
 void test('format: a name needing quotes refuses the whole list', () => {
   assert.equal(formatExpansion(['a', 'Order Id'], undefined, '', 'trailing'), undefined);
+});
+
+void test('select distinct *: the star is still found', () => {
+  assert.deepEqual(expand("select distinct\n    |*\nfrom {{ ref('orders') }}")?.columns, [
+    'order_id',
+    'customer_id',
+    'amount',
+  ]);
+});
+
+void test('a CTE written with select distinct names all its columns', () => {
+  const sql = "with final as (select distinct a, b from {{ ref('orders') }})\nselect |* from final";
+  assert.deepEqual(expand(sql)?.columns, ['a', 'b']);
+});
+
+void test('a star over a join is still found, without a table, so the editor can say why', () => {
+  const sql = "select |* from {{ ref('orders') }} o join {{ ref('customers') }} c on 1 = 1";
+  const star = findStar(sql.replace('|', ''), sql.indexOf('|'));
+  assert.ok(star);
+  assert.equal(star.origin, undefined);
 });

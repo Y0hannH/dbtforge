@@ -232,12 +232,26 @@ function readColumnList(list: string): string[] | undefined {
   return names.length > 0 ? names : undefined;
 }
 
+/**
+ * Where the column list of the SELECT at `selectIndex` starts: past `DISTINCT` or `ALL`, which
+ * qualify the whole list. Read as part of the first item, they made `select distinct a` lose `a`
+ * and `select distinct *` lose its star.
+ */
+export function selectListStart(sql: string, selectIndex: number): number {
+  const afterSelect = selectIndex + 'select'.length;
+  const next = skipIgnorable(sql, afterSelect);
+  for (const word of ['distinct', 'all']) {
+    if (matchesWordAt(sql, next, word)) return next + word.length;
+  }
+  return afterSelect;
+}
+
 /** What the first SELECT of `body` outputs: the columns it names, and what its `*` reads. */
 export function describeOutput(body: string): SelectOutput {
   const selectIndex = findTopLevelKeyword(body, 'select', 0);
   if (selectIndex === -1) return { columns: [] };
 
-  const listStart = selectIndex + 'select'.length;
+  const listStart = selectListStart(body, selectIndex);
   const fromIndex = findTopLevelKeyword(body, 'from', listStart);
   const columnList = body.slice(listStart, fromIndex === -1 ? body.length : fromIndex);
 
@@ -334,7 +348,8 @@ function firstOf(text: string, words: string[], from: number, to: number): numbe
   return earliest;
 }
 
-function extractColumnAlias(expression: string): string | undefined {
+/** The output name of one SELECT list item, when it can be read off the text. */
+export function extractColumnAlias(expression: string): string | undefined {
   const trimmed = expression.trim();
   if (!trimmed) return undefined;
 
