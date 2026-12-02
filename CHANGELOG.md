@@ -2,6 +2,15 @@
 
 All notable changes to the dbt Forge extension are documented in this file.
 
+## [Unreleased]
+
+### Added
+- **Expand `*` into its columns.** With the cursor on a `*` or `alias.*` in a `SELECT` list, the lightbulb (`Ctrl+.`) offers *Expand \* into N columns*, which replaces it with the columns it stands for, one per line, aligned on where the `*` stood.
+  - **Columns come in the table's own order**: from `catalog.json` for a model or source (so `dbt docs generate` must have run since the model was built), or from the `SELECT` list of a CTE in the same file — `select * from final` included.
+  - **Trailing or leading commas**, set by `dbtForge.expandStarCommas`.
+  - **Offered only when the list is complete.** A join, a comma join, `* exclude (…)`, a later `UNION` branch, an unbuilt model, a CTE with an expression that has no name (`count(*)`) or that mixes `*` with other columns: no lightbulb, rather than a list that silently changes what the model outputs. A column whose name would need quotes cancels it too, since how to quote it is the adapter's business.
+  - Refs [#60](https://github.com/Y0hannH/dbtforge/issues/60).
+
 ## [0.24.0] - 2026-11-17
 
 ### Added

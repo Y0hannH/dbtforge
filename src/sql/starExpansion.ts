@@ -1,0 +1,165 @@
+// Rewriting a `*` as the columns it stands for. Unlike column completion, this writes SQL that will
+// be built: a list that is one column short, or in another order, changes the model's output
+// without any error to point at it. So every step here answers in full or not at all, and the only
+// column lists accepted are the ones whose order is known — the catalog's, or a CTE's own SELECT
+// list when every item in it has a readable name.
+
+import type { SourceRef } from './aliasParser';
+import type { CteColumn } from './cteColumns';
+import { describeOutput, stripDelimiters } from './cteParser';
+import { findTopLevelKeyword, skipIgnorable, splitTopLevel } from './scanner';
+import type { UnqualifiedOrigin } from './unqualifiedSource';
+import { enclosingStatement, singleOrigin } from './unqualifiedSource';
+
+export interface ExpandableStar {
+  /** Document offsets of the `*` or `alias.*` token. */
+  start: number;
+  end: number;
+  /** The `alias` of `alias.*`, as written, to qualify each column with. */
+  qualifier?: string;
+  /** The one table the star reads. */
+  origin: UnqualifiedOrigin;
+}
+
+export type CommaStyle = 'trailing' | 'leading';
+
+const IDENT = `(?:\\[[^\\]]+\\]|"[^"]+"|[A-Za-z_][A-Za-z0-9_]*)`;
+const STAR_TOKEN = new RegExp(`^(?:(${IDENT})\\.)?\\*`);
+
+// Quoting a name is the adapter's business (`"x"`, `` `x` ``, `[x]`), and the wrong quotes are a
+// build error at best. Only names that need none are written out.
+const PLAIN_NAME = /^[A-Za-z_][A-Za-z0-9_$]*$/;
+
+/**
+ * The `*` at `offset`, when it is an item of its statement's SELECT list on its own (no
+ * `exclude (…)` or `replace (…)` after it) and the one table it reads can be told.
+ */
+export function findExpandableStar(
+  documentText: string,
+  offset: number,
+): ExpandableStar | undefined {
+  const statement = enclosingStatement(documentText, offset);
+  if (!statement) return undefined;
+  const { text } = statement;
+  const cursor = offset - statement.start;
+
+  // The first SELECT only: a UNION's later branches read other tables, and a subquery's star is
+  // in a statement this doesn't model.
+  const selectIndex = findTopLevelKeyword(text, 'select', 0);
+  if (selectIndex === -1) return undefined;
+  const listStart = selectIndex + 'select'.length;
+  const fromIndex = findTopLevelKeyword(text, 'from', listStart);
+  if (fromIndex === -1 || cursor < listStart || cursor > fromIndex) return undefined;
+
+  let itemStart = listStart;
+  for (const item of splitTopLevel(text.slice(listStart, fromIndex), ',')) {
+    const itemEnd = itemStart + item.length;
+    if (cursor >= itemStart && cursor <= itemEnd) {
+      const token = starToken(item);
+      if (!token) return undefined;
+      const start = itemStart + token.start;
+      const end = itemStart + token.end;
+      if (cursor < start || cursor > end) return undefined;
+
+      const origin = starOrigin(text, statement.earlierCtes, token.qualifier);
+      if (!origin) return undefined;
+      return {
+        start: statement.start + start,
+        end: statement.start + end,
+        ...(token.qualifier ? { qualifier: token.qualifier } : {}),
+        origin,
+      };
+    }
+    itemStart = itemEnd + 1;
+  }
+  return undefined;
+}
+
+/** The star token of a SELECT list item, when the item is nothing else. */
+function starToken(item: string): { start: number; end: number; qualifier?: string } | undefined {
+  const start = skipIgnorable(item, 0);
+  const match = STAR_TOKEN.exec(item.slice(start));
+  if (!match) return undefined;
+  const end = start + match[0].length;
+  // `* exclude (a)`, `* replace (…)`, `* ilike '…'`: not every column survives as itself.
+  if (skipIgnorable(item, end) !== item.length) return undefined;
+  return { start, end, ...(match[1] ? { qualifier: match[1] } : {}) };
+}
+
+function starOrigin(
+  statement: string,
+  earlierCtes: Parameters<typeof singleOrigin>[1],
+  qualifier: string | undefined,
+): UnqualifiedOrigin | undefined {
+  // A ref()/source(), aliased or not, in the first branch of a UNION or not: the reading the
+  // column completion of `my_cte.` already relies on, qualifier included.
+  const source = describeOutput(statement).expansion?.source;
+  if (source) return source;
+
+  // A CTE of this file, or a table that describeOutput turned down because of another item in the
+  // list (a macro, a `* exclude`): neither changes what this `*` reads, so the single-table rule
+  // decides.
+  const origin = singleOrigin(statement, earlierCtes);
+  if (!origin || !qualifier) return origin;
+  // Unaliased, a table can only be qualified by its own name — which for a ref() is the relation
+  // dbt renders, not anything in the text.
+  if (origin.kind !== 'cte') return undefined;
+  return stripDelimiters(qualifier).toLowerCase() === origin.cte.name.toLowerCase()
+    ? origin
+    : undefined;
+}
+
+/**
+ * The columns a star over `origin` stands for, in order, or undefined when that can't be said
+ * in full.
+ */
+export function starColumns(
+  origin: UnqualifiedOrigin,
+  catalogColumns: (source: SourceRef) => CteColumn[] | undefined,
+): string[] | undefined {
+  if (origin.kind !== 'cte') return nonEmpty(catalogColumns(origin)?.map((column) => column.name));
+
+  const { cte } = origin;
+  if (cte.unnamed) return undefined;
+  if (cte.expansion) {
+    // `select *, x` interleaves the catalog's columns with the text's, and where each lands is
+    // the warehouse's to say. A CTE that is nothing but the star is the catalog's list as is.
+    if (cte.columns.length > 0 || !cte.expansion.source) return undefined;
+    return nonEmpty(catalogColumns(cte.expansion.source)?.map((column) => column.name));
+  }
+  return nonEmpty(cte.columns);
+}
+
+function nonEmpty(columns: string[] | undefined): string[] | undefined {
+  return columns && columns.length > 0 ? columns : undefined;
+}
+
+/**
+ * The text replacing the star: one column per line, aligned on the column where the star stood.
+ *
+ * @param linePrefix the text of the star's line before it, for the indentation
+ */
+export function formatExpansion(
+  columns: string[],
+  qualifier: string | undefined,
+  linePrefix: string,
+  commas: CommaStyle,
+): string | undefined {
+  if (columns.length === 0 || !columns.every((name) => PLAIN_NAME.test(name))) return undefined;
+
+  const names = columns.map((name) => (qualifier ? `${qualifier}.${name}` : name));
+  // Tabs kept as tabs, everything else as a space, so the alignment survives either.
+  const indent = linePrefix.replace(/[^\t]/g, ' ');
+
+  if (commas === 'trailing') return names.join(`,\n${indent}`);
+
+  // `, ` sits in the two columns before the names when there is room, so they stay aligned.
+  const lead = indent.endsWith('  ') ? `${indent.slice(0, -2)}, ` : `${indent}, `;
+  return (
+    names[0] +
+    names
+      .slice(1)
+      .map((name) => `\n${lead}${name}`)
+      .join('')
+  );
+}

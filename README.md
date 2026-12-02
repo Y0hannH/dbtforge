@@ -78,6 +78,7 @@ Then press `F5` in VS Code to launch an Extension Development Host with dbt Forg
 - **`ref()` / `source()` autocomplete** — model, seed, snapshot and source names as you type inside `{{ ref('...` / `{{ source('...', '...`.
 - **Snippets** — type `ref` or `source` in plain SQL to expand the full `{{ ref("") }}` tag, cursor ready to autocomplete.
 - **Column autocomplete** — column names after `alias.`, from `catalog.json` and from same-file CTEs; unqualified in a model that reads a single table. **Needs `dbt docs generate`** for models and sources — [details below](#column-autocomplete-what-it-needs).
+- **Expand `*` into its columns** — with the cursor on a `*` (or `alias.*`), the lightbulb (`Ctrl+.`) writes out the columns it stands for, one per line, trailing or leading commas (`dbtForge.expandStarCommas`). Offered only when the list is known in full and in order: the `*` reads a single model or source (from `catalog.json`, so **needs `dbt docs generate`**), or a CTE of the same file whose columns all have a name. A join, `* exclude (…)`, an unbuilt model or a CTE with an unnamed expression gives no lightbulb rather than a short list.
 - **Doc blocks** — autocomplete inside `{{ doc('...` from the `{% docs %}` blocks your project declares, Go to Definition onto the block, and a warning when a `doc()` doesn't resolve — in `.yml` as well as `.sql`.
 
 ### Navigate
@@ -245,6 +246,7 @@ The same actions are also under the **dbt Forge** icon in the editor's title bar
 | `dbtForge.flagUndocumentedColumns` | `false` | Also warn when the table has columns the `.yml` doesn't document. Off by default — documenting only the columns that need explaining is a legitimate house style |
 | `dbtForge.lineageLocation` | `editor` | Where the lineage graph opens: `editor` (a tab beside the model) or `panel` (its own **dbt Forge Lineage** tab in the bottom panel, beside **dbt Forge Preview** and Terminal). From the panel, **Full lineage** in the graph's toolbar opens the same graph in an editor tab, where the minimap is |
 | `dbtForge.lineageFollowsEditor` | `true` | When a lineage graph is open, redraw it for whichever model, seed or snapshot you switch to in the editor. Never opens a lineage by itself, and keeps your depth and exclusion choices |
+| `dbtForge.expandStarCommas` | `trailing` | Where *Expand `*` into its columns* puts the commas: `trailing` (`id,`) or `leading` (`, id`) |
 
 ---
 

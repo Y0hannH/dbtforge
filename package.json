@@ -120,6 +120,17 @@
           "default": true,
           "scope": "resource",
           "description": "When a lineage graph is open, redraw it for whichever model, seed or snapshot you switch to in the editor. Never opens a lineage by itself, and keeps your depth and exclusion choices."
+        },
+        "dbtForge.expandStarCommas": {
+          "type": "string",
+          "enum": ["trailing", "leading"],
+          "enumDescriptions": [
+            "One column per line, each followed by a comma: `id,`",
+            "One column per line, each after the first preceded by a comma: `, id`"
+          ],
+          "default": "trailing",
+          "scope": "resource",
+          "description": "Where the commas go when the 'Expand * into its columns' action writes out a column list."
         }
       }
     },

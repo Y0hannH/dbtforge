@@ -53,36 +53,54 @@ export function resolveUnqualifiedSource(
   // cursor guards reject the common cases (mid-tag, mid-string) without scanning the document.
   if (!isColumnPosition(documentText, offset)) return undefined;
 
+  const statement = enclosingStatement(documentText, offset);
+  return statement && singleOrigin(statement.text, statement.earlierCtes);
+}
+
+/** The statement a position is in: a CTE's body or the final SELECT. */
+export interface EnclosingStatement {
+  /** Offset of the statement's first character in the document. */
+  start: number;
+  text: string;
+  /** The CTEs this statement may read: the ones written before it. */
+  earlierCtes: CteDefinition[];
+}
+
+/** Undefined between two CTEs, or in a file whose WITH clause doesn't parse. */
+export function enclosingStatement(
+  documentText: string,
+  offset: number,
+): EnclosingStatement | undefined {
   const parsed = parseModelSql(documentText);
   const enclosing = parsed.ctes.find((cte) => offset >= cte.bodyStart && offset <= cte.bodyEnd);
 
-  let statement: string;
-  let earlierCtes: CteDefinition[];
-
   if (enclosing) {
-    statement = documentText.slice(enclosing.bodyStart, enclosing.bodyEnd);
-    // A CTE can only read the ones written before it, and never itself.
-    earlierCtes = parsed.ctes.filter((cte) => cte.bodyEnd < enclosing.bodyStart);
-  } else if (parsed.ctes.length === 0) {
+    return {
+      start: enclosing.bodyStart,
+      text: documentText.slice(enclosing.bodyStart, enclosing.bodyEnd),
+      // A CTE can only read the ones written before it, and never itself.
+      earlierCtes: parsed.ctes.filter((cte) => cte.bodyEnd < enclosing.bodyStart),
+    };
+  }
+  if (parsed.ctes.length === 0) {
     // A file that opens with WITH but yielded no CTEs did not parse — an unbalanced parenthesis
     // mid-edit — so it may well have some this can't see. Same refusal as any other file it
     // can't read.
     if (matchesWordAt(documentText, skipIgnorable(documentText, 0), 'with')) return undefined;
-    statement = documentText;
-    earlierCtes = [];
-  } else {
-    // The final SELECT, which starts after the WITH clause. Between two CTEs there is no
-    // statement to be in.
-    if (parsed.finalSelectStart === -1 || offset < parsed.finalSelectStart) return undefined;
-    statement = documentText.slice(parsed.finalSelectStart);
-    earlierCtes = parsed.ctes;
+    return { start: 0, text: documentText, earlierCtes: [] };
   }
-
-  return singleOrigin(statement, earlierCtes);
+  // The final SELECT, which starts after the WITH clause. Between two CTEs there is no
+  // statement to be in.
+  if (parsed.finalSelectStart === -1 || offset < parsed.finalSelectStart) return undefined;
+  return {
+    start: parsed.finalSelectStart,
+    text: documentText.slice(parsed.finalSelectStart),
+    earlierCtes: parsed.ctes,
+  };
 }
 
 /** The one table `statement` reads, or undefined when it reads more than one or can't be told. */
-function singleOrigin(
+export function singleOrigin(
   statement: string,
   candidateCtes: CteDefinition[],
 ): UnqualifiedOrigin | undefined {

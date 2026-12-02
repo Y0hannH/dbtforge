@@ -49,6 +49,7 @@ import { RefSourceCompletionProvider } from './providers/refSourceCompletion';
 import { RelativesTreeProvider } from './providers/relativesTreeView';
 import { RuntimesTreeProvider } from './providers/runtimesTreeView';
 import { SchemaQuickFixProvider } from './providers/schemaQuickFixes';
+import { StarExpansionProvider } from './providers/starExpansionAction';
 import type { TagItem } from './providers/tagsTreeView';
 import { TagsTreeProvider } from './providers/tagsTreeView';
 import { TestResultDiagnostics } from './providers/testResultDiagnostics';
@@ -265,6 +266,11 @@ export async function activate(context: vscode.ExtensionContext): Promise<void> 
       DBT_YAML_SELECTOR,
       new SchemaQuickFixProvider(getIndexForResource),
       SchemaQuickFixProvider.metadata,
+    ),
+    vscode.languages.registerCodeActionsProvider(
+      DBT_SQL_SELECTOR,
+      new StarExpansionProvider(getIndexForResource),
+      StarExpansionProvider.metadata,
     ),
     vscode.workspace.registerTextDocumentContentProvider(
       COMPILED_SQL_SCHEME,
