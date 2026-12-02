@@ -8,8 +8,10 @@ import type { RunOutcome } from '../index/runResults';
 import type { StateChange } from '../index/stateComparison';
 import type { RunStatusView } from '../lineage/runStatus';
 import { runStatusOf } from '../lineage/runStatus';
+import { locateOutputColumns, sqlOutputColumns } from '../sql/modelColumns';
+import { catalogColumns } from './starExpansionAction';
 
-type TreeElement = CategoryItem | NodeItem;
+type TreeElement = CategoryItem | NodeItem | ColumnsCategory | ColumnItem;
 
 class CategoryItem extends vscode.TreeItem {
   constructor(
@@ -47,6 +49,49 @@ class NodeItem extends vscode.TreeItem {
       arguments: [uri],
     };
     this.contextValue = 'dbtForge.node';
+  }
+}
+
+interface ModelColumn {
+  name: string;
+  type?: string;
+  description?: string;
+}
+
+/**
+ * The model's final columns. Collapsed: a wide model would push nothing out of sight below it,
+ * since it comes last, but it would turn the panel into a column list on every model opened.
+ */
+class ColumnsCategory extends vscode.TreeItem {
+  constructor(
+    public readonly columns: ModelColumn[] | undefined,
+    origin: string | undefined,
+    public readonly document: vscode.TextDocument | undefined,
+  ) {
+    super('Columns', vscode.TreeItemCollapsibleState.Collapsed);
+    this.contextValue = 'dbtForge.columns';
+    if (columns) this.description = `${columns.length} · ${origin}`;
+  }
+}
+
+class ColumnItem extends vscode.TreeItem {
+  constructor(column: ModelColumn, uri?: vscode.Uri, at?: vscode.Range) {
+    super(column.name, vscode.TreeItemCollapsibleState.None);
+    this.iconPath = new vscode.ThemeIcon('symbol-field');
+    if (column.type) this.description = column.type;
+    const lines = [column.type ? `${column.name}: ${column.type}` : column.name];
+    if (column.description) lines.push(column.description);
+    this.tooltip = lines.join(String.fromCharCode(10));
+    // Where the final SELECT writes it, or the CTE it passes through on a `select *`. A column
+    // only the catalog knows (a macro wrote it) has nowhere to go, so it opens nothing.
+    if (uri && at) {
+      this.command = {
+        command: 'vscode.open',
+        title: 'Go to Column',
+        arguments: [uri, { selection: at }],
+      };
+    }
+    this.contextValue = 'dbtForge.column';
   }
 }
 
@@ -98,6 +143,7 @@ export class RelativesTreeProvider implements vscode.TreeDataProvider<TreeElemen
 
   private currentNode: DbtNode | undefined;
   private currentIndex: DbtProjectIndex | undefined;
+  private currentDocument: vscode.TextDocument | undefined;
 
   constructor(private readonly getIndex: (uri: vscode.Uri) => DbtProjectIndex | undefined) {}
 
@@ -105,6 +151,7 @@ export class RelativesTreeProvider implements vscode.TreeDataProvider<TreeElemen
     if (!editor) {
       this.currentNode = undefined;
       this.currentIndex = undefined;
+      this.currentDocument = undefined;
       this.treeDataEmitter.fire();
       return;
     }
@@ -112,6 +159,7 @@ export class RelativesTreeProvider implements vscode.TreeDataProvider<TreeElemen
     const index = this.getIndex(editor.document.uri);
     this.currentIndex = index;
     this.currentNode = index?.getNodeByFileUri(editor.document.uri);
+    this.currentDocument = editor.document;
     this.treeDataEmitter.fire();
   }
 
@@ -134,7 +182,29 @@ export class RelativesTreeProvider implements vscode.TreeDataProvider<TreeElemen
           'Tests',
           graph.getTests(node.unique_id).map((t) => t.unique_id),
         ),
+        this.columnsCategory(index, node),
       ];
+    }
+
+    if (element instanceof ColumnsCategory) {
+      if (!element.columns) {
+        const hint = new vscode.TreeItem('Not in catalog.json — Generate Docs to list them');
+        hint.iconPath = new vscode.ThemeIcon('info');
+        hint.command = { command: 'dbtForge.generateDocs', title: 'Generate Docs' };
+        return [hint];
+      }
+      const document = element.document;
+      const located = document
+        ? locateOutputColumns(document.getText())
+        : new Map<string, number>();
+      return element.columns.map((column) => {
+        const offset = located.get(column.name.toLowerCase());
+        const at =
+          document && offset !== undefined
+            ? new vscode.Range(document.positionAt(offset), document.positionAt(offset))
+            : undefined;
+        return new ColumnItem(column, document?.uri, at);
+      });
     }
 
     if (element instanceof CategoryItem) {
@@ -153,5 +223,43 @@ export class RelativesTreeProvider implements vscode.TreeDataProvider<TreeElemen
     }
 
     return [];
+  }
+
+  /**
+   * The table as built, from catalog.json, when there is one: it is what downstream models read,
+   * and it has the types. Otherwise the final SELECT of the open file, read the way a `*` is
+   * expanded — in full or not at all.
+   */
+  private columnsCategory(index: DbtProjectIndex, node: DbtNode): ColumnsCategory {
+    const sqlDocument =
+      this.currentDocument?.uri.fsPath.toLowerCase().endsWith('.sql') === true
+        ? this.currentDocument
+        : undefined;
+    const documented = new Map(
+      Object.values(node.columns ?? {}).map((column) => [
+        column.name.toLowerCase(),
+        column.description || undefined,
+      ]),
+    );
+    const describe = (name: string): string | undefined => documented.get(name.toLowerCase());
+
+    const built = index.getCatalogColumns(node.unique_id);
+    if (built && built.length > 0) {
+      const columns = built.map((column) => ({
+        name: column.name,
+        type: column.type,
+        description: describe(column.name),
+      }));
+      return new ColumnsCategory(columns, 'catalog.json', sqlDocument);
+    }
+
+    const written =
+      sqlDocument &&
+      sqlOutputColumns(sqlDocument.getText(), (source) => catalogColumns(index, source));
+    if (written) {
+      const columns = written.map((name) => ({ name, description: describe(name) }));
+      return new ColumnsCategory(columns, 'from the SQL', sqlDocument);
+    }
+    return new ColumnsCategory(undefined, undefined, sqlDocument);
   }
 }
