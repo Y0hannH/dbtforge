@@ -87,7 +87,7 @@ Then press `F5` in VS Code to launch an Extension Development Host with dbt Forg
 - **Find All References** — `Shift+F12` (or right-click) on a model, source or macro lists every call site across the project.
 - **Hover documentation** — hover a `ref()` / `source()` / macro call for its description (and a macro's argument signature), straight from the manifest.
 - **Search Models** — the magnifier in the dbt Forge panel's title bar (or `dbt Forge: Search Models` in the Command Palette) lists every model, seed and snapshot of the project; type part of a name, a folder (`marts/fin`) or a package, and Enter opens the file. Each version of a versioned model is its own entry.
-- **Parents / Children / Tests panel** — sidebar view of the current model's direct dependencies and dependents.
+- **Parents / Children / Tests panel** — sidebar view of the current model's direct dependencies and dependents, and a **Columns** section listing the model's final columns: from `catalog.json` with their types once the model is built, otherwise from the file's final `SELECT` (following a `select * from final` into the CTE). Clicking a column jumps to where the final `SELECT` — or the CTE it passes through — writes it. Hover shows the `.yml` description.
 - **Tags panel** — every tag declared in the project, expandable to its resources, with one-click Build / Build Upstream / Build Downstream / Test per tag.
 
 ### Catch mistakes

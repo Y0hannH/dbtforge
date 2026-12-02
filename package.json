@@ -478,7 +478,7 @@
       },
       {
         "view": "dbtForge.relatives",
-        "contents": "Open a dbt model (.sql) to see its parents, children and tests.",
+        "contents": "Open a dbt model (.sql) to see its parents, children, tests and columns.",
         "when": "!dbtForge.activeFileCompilable"
       },
       {

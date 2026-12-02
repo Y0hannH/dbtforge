@@ -215,6 +215,13 @@ export async function activate(context: vscode.ExtensionContext): Promise<void> 
       runtimesTree.refresh();
       followLineage(context, lineageView, runLineageSelection);
     }),
+    // The Columns section falls back to the open file's final SELECT, and points into it: both
+    // go stale as the file is edited, so a save re-reads them.
+    vscode.workspace.onDidSaveTextDocument((document) => {
+      if (document === vscode.window.activeTextEditor?.document) {
+        relativesTree.refresh(vscode.window.activeTextEditor);
+      }
+    }),
   );
   refreshActiveEditorViews(relativesTree);
 
