@@ -2,7 +2,7 @@
 
 All notable changes to the dbt Forge extension are documented in this file.
 
-## [Unreleased]
+## [0.25.0] - 2026-12-02
 
 ### Added
 - **Expand `*` into its columns.** With the cursor on a `*` or `alias.*` in a `SELECT` list, the lightbulb (or `Ctrl+.`, or right-click → *Refactor…*) offers *Expand \* into N columns*, which replaces it with the columns it stands for, one per line, aligned on where the `*` stood.
