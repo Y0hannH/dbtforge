@@ -2,7 +2,7 @@
 
 All notable changes to the dbt Forge extension are documented in this file.
 
-## [Unreleased]
+## [0.25.1] - 2026-12-10
 
 ### Added
 - **Search finds columns, schemas and more than models.** *Search Models* is now *Search*: the same picker also lists sources (`raw.orders`), schemas, macros, exposures, semantic models, metrics and saved queries, and the columns of every model, seed, snapshot and source.
