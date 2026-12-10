@@ -86,7 +86,10 @@ Then press `F5` in VS Code to launch an Extension Development Host with dbt Forg
 - **Go to Definition** — `Ctrl+click` a `ref()` / `source()` / macro call to jump to the file it resolves to: a model's or macro's `.sql`, a seed's `.csv`.
 - **Find All References** — `Shift+F12` (or right-click) on a model, source or macro lists every call site across the project.
 - **Hover documentation** — hover a `ref()` / `source()` / macro call for its description (and a macro's argument signature), straight from the manifest.
-- **Search Models** — the magnifier in the dbt Forge panel's title bar (or `dbt Forge: Search Models` in the Command Palette) lists every model, seed and snapshot of the project; type part of a name, a folder (`marts/fin`) or a package, and Enter opens the file. Each version of a versioned model is its own entry.
+- **Search** — the magnifier in the dbt Forge panel's title bar (or `dbt Forge: Search` in the Command Palette) lists what the project is made of: models, seeds and snapshots (each version of a versioned model is its own entry), sources, schemas, macros, exposures and the semantic layer, and **columns**. Type part of a name, a folder (`marts/fin`) or a package, and Enter opens the file.
+  - **A column** is listed once typing starts — the same `customer_id` on forty tables is forty entries, each saying which table and its type. Choosing one opens that table's file on the column: in a model's final `SELECT`, or under the table in a source's `.yml`. When the file can't say where it is, it opens without a selection and the status bar says so.
+  - **A schema** has no file of its own: choosing one lists the models, seeds, snapshots and sources built in it, and Enter opens the one you pick. Schemas come from the manifest, so they are those of the target of the last compile.
+  - **Macros** are the project's own and those of packages installed under `dbt_packages/`; dbt-core's and the adapter's built-in macros have no file to open and are left out. Tests and analyses are not listed.
 - **Parents / Children / Tests panel** — sidebar view of the current model's direct dependencies and dependents, and a **Columns** section listing the model's final columns: from `catalog.json` with their types once the model is built, otherwise from the file's final `SELECT` (following a `select * from final` into the CTE). Clicking a column jumps to where the final `SELECT` — or the CTE it passes through — writes it. Hover shows the `.yml` description.
 - **Tags panel** — every tag declared in the project, expandable to its resources, with one-click Build / Build Upstream / Build Downstream / Test per tag.
 
@@ -183,7 +186,7 @@ Every command is in the Command Palette under **dbt Forge**; most are also on a 
 | `dbtForge.parseProject` | `dbt parse` — regenerates `manifest.json` without compiling SQL or hitting the warehouse |
 | `dbtForge.compileProject` | `dbt compile` for the whole project |
 | `dbtForge.generateDocs` | `dbt docs generate` — writes `catalog.json`, which column autocomplete reads |
-| `dbtForge.searchModels` | Quick Pick over the project's models, seeds and snapshots, opening the one you choose (also a magnifier in the dbt Forge panel's title bar) |
+| `dbtForge.searchModels` | Quick Pick over the project's models, seeds, snapshots, sources, schemas, macros, exposures and columns, opening the one you choose (also a magnifier in the dbt Forge panel's title bar). The id predates the wider search and is kept so existing keybindings still work |
 | `dbtForge.refreshIndex` | Re-reads `manifest.json` / `catalog.json` from disk (does **not** run dbt) |
 | `dbtForge.refreshTags` | Re-reads the tag list from the loaded manifest |
 

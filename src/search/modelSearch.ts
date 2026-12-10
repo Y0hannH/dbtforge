@@ -37,7 +37,10 @@ export function buildModelSearchItems(
 
 // The package is named only when it isn't the project itself: on a project that installs
 // packages, `dbt_utils` models would otherwise look like the user's own.
-function describeLocation(node: DbtNode, projectName: string): string {
+export function describeLocation(
+  node: Pick<DbtNode, 'original_file_path' | 'package_name'>,
+  projectName: string,
+): string {
   const folder = node.original_file_path.split('/').slice(0, -1).join('/');
   return node.package_name === projectName ? folder : `${node.package_name} · ${folder}`;
 }

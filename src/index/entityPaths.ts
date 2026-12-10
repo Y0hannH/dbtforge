@@ -11,7 +11,7 @@ import type {
 
 // dbt's default `packages-install-path`. Installed packages are vendored here, and their
 // manifest entries carry an original_file_path relative to the *package* root, not the project.
-const PACKAGES_DIR = 'dbt_packages';
+export const PACKAGES_DIR = 'dbt_packages';
 
 export type ManifestEntity =
   DbtNode | DbtSourceNode | DbtMacroNode | DbtDocNode | DbtExposureNode | DbtSemanticNode;

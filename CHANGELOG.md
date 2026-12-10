@@ -2,6 +2,17 @@
 
 All notable changes to the dbt Forge extension are documented in this file.
 
+## [Unreleased]
+
+### Added
+- **Search finds columns, schemas and more than models.** *Search Models* is now *Search*: the same picker also lists sources (`raw.orders`), schemas, macros, exposures, semantic models, metrics and saved queries, and the columns of every model, seed, snapshot and source.
+  - **Columns** are listed once you start typing — a project's columns outnumber everything else, and on an empty box they would bury the models. Each row says which table it belongs to and its type, so `customer_id` on forty tables is forty rows; choosing one opens that table's file on the column (in a model's final `SELECT`, under the table in a source's `.yml`). When the file can't say where it is, it opens without a selection and the status bar says why, rather than landing on the first place the name appears.
+  - **Columns come from `catalog.json` and the `.yml` together**, matched ignoring case: the catalog's spelling and type win, and a column only the `.yml` documents (not built yet) is still found.
+  - **A schema** lists the models, seeds, snapshots and sources built in it, and opens the one you pick. They are grouped on the node's `schema` (and `database`), not on a source's name, and read from the manifest — so they are those of the target of the last compile. An ephemeral model, which has no relation, is not listed under one.
+  - **Macros** are the project's own and those of packages installed under `dbt_packages/`; dbt-core's and the adapter's built-in macros have no file to open and are left out.
+  - **Tests, unit tests and analyses are not listed**: generated test names are noise.
+  - The command id stays `dbtForge.searchModels`, so a keybinding written against it keeps working.
+
 ## [0.25.0] - 2026-12-02
 
 ### Added
