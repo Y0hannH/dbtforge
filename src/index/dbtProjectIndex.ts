@@ -3,13 +3,13 @@ import * as path from 'path';
 import * as vscode from 'vscode';
 
 import type { DbtForgeConfig } from '../config';
-import type { ModelSearchItem } from '../search/modelSearch';
-import { buildModelSearchItems } from '../search/modelSearch';
+import type { SearchEntry } from '../search/projectSearch';
+import { buildSearchEntries } from '../search/projectSearch';
 import type { DbtCatalog, DbtCatalogColumn } from './catalogTypes';
 import type { DocIndex, DocRef } from './docIndex';
 import { buildDocIndex } from './docIndex';
 import type { ManifestEntity } from './entityPaths';
-import { isOneNodePerFilePath, resolveEntityPath } from './entityPaths';
+import { isOneNodePerFilePath, PACKAGES_DIR, resolveEntityPath } from './entityPaths';
 import { watchFile } from './fileWatcher';
 import type { DependencyGraph } from './graph';
 import { buildDependencyGraph } from './graph';
@@ -322,12 +322,18 @@ export class DbtProjectIndex implements vscode.Disposable {
     return [...this.refsByName.values()];
   }
 
-  /** Every model, seed and snapshot with each version of a versioned model, for the search. */
-  getSearchItems(): ModelSearchItem[] {
-    return buildModelSearchItems(
-      Object.values(this.manifest?.nodes ?? {}),
-      this.manifest?.metadata.project_name ?? '',
-    );
+  /**
+   * What the search offers: resources, schemas, macros and columns — see buildSearchEntries.
+   * Async because which packages are installed is a question for the disk: `manifest.macros` also
+   * lists dbt-core's own macros, which have no file to open.
+   */
+  async getSearchEntries(): Promise<SearchEntry[]> {
+    if (!this.manifest) return [];
+    return buildSearchEntries({
+      manifest: this.manifest,
+      ...(this.catalog ? { catalog: this.catalog } : {}),
+      vendoredPackages: await listVendoredPackages(this.config.projectDir),
+    });
   }
 
   getAllSources(): SourceRef[] {
@@ -495,6 +501,18 @@ export class DbtProjectIndex implements vscode.Disposable {
 
 function sourceKey(sourceName: string, tableName: string): string {
   return `${sourceName}.${tableName}`;
+}
+
+/** The packages installed under `dbt_packages/`, by folder name — which is the package's name. */
+async function listVendoredPackages(projectDir: string): Promise<Set<string>> {
+  try {
+    const entries = await fs.readdir(path.join(projectDir, PACKAGES_DIR), { withFileTypes: true });
+    return new Set(entries.filter((entry) => entry.isDirectory()).map((entry) => entry.name));
+  } catch {
+    // No `dbt deps` yet, or a project that installs elsewhere: nothing is vendored as far as the
+    // search can tell, so only the project's own macros are offered.
+    return new Set();
+  }
 }
 
 async function readJsonIfExists<T>(absolutePath: string): Promise<T | undefined> {

@@ -36,6 +36,11 @@ export interface DbtNode {
   path: string; // relative to the package's models dir
   original_file_path: string; // relative to project root
   description?: string;
+  // Where dbt builds the relation, as of the target of the last compile — change the target and
+  // they change. Absent from a partial manifest, and an ephemeral model has the fields without
+  // having a relation at all (its `config.materialized` says so).
+  database?: string | null;
+  schema?: string | null;
   // Only on a test. `attached_node` is what a generic test is declared on, `file_key_name` the
   // yml section and name it sits under (`models.fct_orders`), and `test_metadata.name` the test as
   // written (`unique`). A singular test — a .sql under tests/ — has none of them.
@@ -177,10 +182,15 @@ export interface DbtSourceNode {
   unique_id: string;
   resource_type: 'source';
   name: string; // table name
-  source_name: string; // source (schema) name, i.e. first arg to source()
+  // The source's name as written in the .yml, i.e. first arg to source(). It is what the project
+  // calls the source, not where the table lives: the warehouse schema is `schema`, and the two
+  // differ as soon as a source sets its own `schema:`.
+  source_name: string;
   package_name: string;
   original_file_path: string;
   description?: string;
+  database?: string | null;
+  schema?: string | null;
   tags?: string[];
   config?: { tags?: string[] };
   columns?: Record<string, { name: string; description?: string }>;
