@@ -20,6 +20,28 @@ npm run vsix        # installable .vsix
 
 `F5` in VS Code launches an Extension Development Host with the extension loaded.
 
+## CI
+
+`.github/workflows/ci.yml` runs on every pull request, every push to `main` and every Monday
+(06:00 UTC). It calls the same npm scripts as above, so a local run and CI cannot drift apart:
+
+- `test`: format check, lint and `npm test` on Node 22 and 24; `test-windows` and `runtime-floor`
+  (Node 18, what VS Code 1.85's extension host runs) run the suite alone.
+- `package`: `npm run vsix`, then `scripts/check-package.js` (what ships, and that the bundle
+  requires nothing but `vscode` and Node modules). The `.vsix` is attached to the run as an
+  artifact, to try a fix from a pull request.
+- `audit`: `npm audit --omit=dev`, the dependencies bundled into the `.vsix`.
+
+Three test files check the repo itself: `workflows.test.ts` (actions pinned by commit SHA,
+read-only permissions, Dependabot), `extensionManifest.test.ts` (commands and settings agree
+across `package.json`, `src/` and the README) and `releaseConsistency.test.ts` (version,
+CHANGELOG, README install line). A new command or setting therefore needs a README mention, and a
+new top-level folder is not shipped until `scripts/check-package.js` is told so.
+
+Actions are pinned by SHA with the version in a trailing comment; Dependabot proposes the updates.
+It ignores `@types/vscode` and `@types/node` majors: they follow `engines.vscode`, which is raised
+on purpose, not by a bot.
+
 ## Scope test
 
 Before adding a feature, apply the README's Non-goals test: **does it need to know the user's dbt

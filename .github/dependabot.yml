@@ -1,0 +1,37 @@
+# Actions are pinned by commit SHA (a test enforces it): a SHA never moves, so nothing updates them
+# except this. Dependabot proposes the new SHA and the version comment in a pull request that is
+# reviewed like any other.
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: "/"
+    schedule:
+      interval: weekly
+      day: monday
+    groups:
+      actions:
+        patterns: ["*"]
+
+  - package-ecosystem: npm
+    directory: "/"
+    schedule:
+      interval: weekly
+      day: monday
+    # Minor and patch updates come in one pull request per kind; a major update is its own pull
+    # request, so a breaking change is never buried in a batch. The runtime dependencies are the
+    # ones bundled into the .vsix, hence a group of their own.
+    groups:
+      development:
+        dependency-type: development
+        update-types: [minor, patch]
+      runtime:
+        dependency-type: production
+        update-types: [minor, patch]
+    ignore:
+      # Both follow the VS Code the extension supports, not the newest one. `vsce package` refuses
+      # an @types/vscode newer than `engines.vscode`, and @types/node describes the Node that
+      # VS Code 1.85 embeds, not the one on a developer's machine. Raise them together with
+      # `engines.vscode`, on purpose.
+      - dependency-name: "@types/vscode"
+      - dependency-name: "@types/node"
+        update-types: ["version-update:semver-major"]

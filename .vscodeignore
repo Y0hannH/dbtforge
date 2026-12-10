@@ -1,6 +1,7 @@
 # Sources (bundled by esbuild into dist/)
 src/**
 test/**
+scripts/**
 
 # Stale output from the pre-phase-1 layout — never ship it
 out/**
