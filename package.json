@@ -610,7 +610,7 @@
     "eslint-plugin-simple-import-sort": "^14.0.0",
     "prettier": "^3.10.2",
     "tsx": "^4.23.15",
-    "typescript": "^5.4.0"
+    "typescript": "^7.0.2"
   },
   "dependencies": {
     "dagre": "^0.8.5",
