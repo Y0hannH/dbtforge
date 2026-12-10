@@ -35,3 +35,25 @@ updates:
       - dependency-name: "@types/vscode"
       - dependency-name: "@types/node"
         update-types: ["version-update:semver-major"]
+
+      # Majors that are a migration, not a bump: Dependabot proposed each, and `npm ci` failed.
+      # Minor and patch updates of the current major still come through.
+      #
+      # React 19: the lineage webview is built on React Flow 11, which targets React 17 and 18,
+      # and @types/react-dom 19 does not install next to @types/react 18. The four move together,
+      # with React Flow, and the graph has to be tried in a real VS Code.
+      - dependency-name: "react"
+        update-types: ["version-update:semver-major"]
+      - dependency-name: "react-dom"
+        update-types: ["version-update:semver-major"]
+      - dependency-name: "@types/react"
+        update-types: ["version-update:semver-major"]
+      - dependency-name: "@types/react-dom"
+        update-types: ["version-update:semver-major"]
+      # TypeScript 7: `@typescript-eslint`, which the lint runs on, does not accept it yet.
+      - dependency-name: "typescript"
+        update-types: ["version-update:semver-major"]
+      # vsce 4: Node 22 or later, and a changed handling of saved Marketplace credentials. vsce
+      # is what publishes by hand, and CI cannot try a publish, so take it with a pre-release first.
+      - dependency-name: "@vscode/vsce"
+        update-types: ["version-update:semver-major"]
