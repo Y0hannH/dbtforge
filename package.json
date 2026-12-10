@@ -604,7 +604,7 @@
     "@types/vscode": "^1.85.0",
     "@typescript-eslint/eslint-plugin": "^8.56.1",
     "@typescript-eslint/parser": "^8.56.1",
-    "@vscode/vsce": "^3.9.2",
+    "@vscode/vsce": "^4.1.1",
     "esbuild": "^0.20.0",
     "eslint": "^10.0.3",
     "eslint-plugin-simple-import-sort": "^14.0.0",
