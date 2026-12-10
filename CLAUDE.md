@@ -40,7 +40,10 @@ new top-level folder is not shipped until `scripts/check-package.js` is told so.
 
 Actions are pinned by SHA with the version in a trailing comment; Dependabot proposes the updates.
 It ignores `@types/vscode` and `@types/node` majors: they follow `engines.vscode`, which is raised
-on purpose, not by a bot.
+on purpose, not by a bot. It also ignores the majors of React (19 needs React Flow and a real
+VS Code to try), TypeScript (7 is not accepted by `@typescript-eslint` yet) and `@vscode/vsce`
+(4 needs Node 22 and changes how `vsce publish` handles saved credentials): the reason is next to
+each rule in `dependabot.yml`, and removing a rule is how to take that major on purpose.
 
 ## Scope test
 
