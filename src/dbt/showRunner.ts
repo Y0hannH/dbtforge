@@ -126,6 +126,12 @@ interface ExecDbtOptions {
   timeoutMs: number;
 }
 
+// Keeps ANSI escapes out of the output we parse and the errors we show. Set in the environment
+// because dbt 2 warns about `--no-use-colors` on every run. dbt 2 reads NO_COLOR, which wins over a
+// FORCE_COLOR the user may have set; dbt 1.x reads DBT_USE_COLORS, and dbt 2 stays quiet about that
+// one only when it is false.
+const NO_COLOR_ENV = { NO_COLOR: '1', DBT_USE_COLORS: 'false' };
+
 export function execDbt(
   executable: string,
   args: string[],
@@ -137,6 +143,9 @@ export function execDbt(
       args,
       {
         cwd: options.cwd,
+        // Spread first: `env` replaces the whole environment, and dbt needs the rest of it for
+        // the venv and for the credentials a profile reads with env_var().
+        env: { ...process.env, ...NO_COLOR_ENV },
         signal: options.signal,
         timeout: options.timeoutMs,
         maxBuffer: MAX_OUTPUT_BYTES,

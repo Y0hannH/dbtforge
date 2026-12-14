@@ -2,6 +2,11 @@
 
 All notable changes to the dbt Forge extension are documented in this file.
 
+## [Unreleased]
+
+### Fixed
+- **No more `--use-colors is no longer supported` warning on dbt 2.** Data preview and the lineage's selector field passed `--no-use-colors` to `dbt show` and `dbt ls`. Colour is now turned off through `NO_COLOR` and `DBT_USE_COLORS`, so their output stays free of ANSI codes on dbt 1.x as well. Refs [#74](https://github.com/Y0hannH/dbtforge/issues/74).
+
 ## [0.25.1] - 2026-12-10
 
 ### Added
