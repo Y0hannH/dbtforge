@@ -21,13 +21,12 @@ export interface ShowArgsOptions {
 }
 
 export function buildShowArgs(target: ShowTarget, options: ShowArgsOptions): string[] {
-  // Both global flags go *before* the subcommand: passing them after it only became valid in
-  // dbt 1.5, while the leading position has always worked. `--quiet` suppresses dbt's ordinary
-  // logging so stdout carries the result payload rather than a run summary wrapped around it, and
-  // `--no-use-colors` keeps ANSI escapes out of the error text we show when it fails.
+  // The global flag goes *before* the subcommand: passing it after only became valid in dbt 1.5,
+  // while the leading position has always worked. `--quiet` suppresses dbt's ordinary logging so
+  // stdout carries the result payload rather than a run summary wrapped around it. Colour is
+  // turned off by execDbt, through the environment.
   const args = [
     '--quiet',
-    '--no-use-colors',
     'show',
     '--output',
     'json',

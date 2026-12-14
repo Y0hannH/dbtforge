@@ -27,9 +27,9 @@ export function buildLsArgs(options: LsArgsOptions): string[] {
   if (select.length === 0) throw new SelectorSyntaxError('Type a selection to run.');
   const exclude = splitSelector(options.exclude);
 
-  // Same flag placement as `dbt show`: global flags before the subcommand, where they have always
+  // Same flag placement as `dbt show`: the global flag before the subcommand, where it has always
   // been valid. `--quiet` keeps dbt's log lines out of stdout so it carries only the node list.
-  const args = ['--quiet', '--no-use-colors', 'ls', '--output', 'json', '--select', ...select];
+  const args = ['--quiet', 'ls', '--output', 'json', '--select', ...select];
   if (exclude.length > 0) args.push('--exclude', ...exclude);
 
   args.push(...options.profileArgs);

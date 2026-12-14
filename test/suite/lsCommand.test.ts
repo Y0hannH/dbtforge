@@ -14,15 +14,7 @@ const NO_OPTIONS = { exclude: '', profileArgs: [], profilesDir: '' };
 void test('buildLsArgs: selects and asks for JSON, global flags before the subcommand', () => {
   const args = buildLsArgs({ select: '3+orders+1', ...NO_OPTIONS });
 
-  assert.deepEqual(args, [
-    '--quiet',
-    '--no-use-colors',
-    'ls',
-    '--output',
-    'json',
-    '--select',
-    '3+orders+1',
-  ]);
+  assert.deepEqual(args, ['--quiet', 'ls', '--output', 'json', '--select', '3+orders+1']);
   assert.ok(args.indexOf('--quiet') < args.indexOf('ls'));
 });
 

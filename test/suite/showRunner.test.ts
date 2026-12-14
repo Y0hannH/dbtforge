@@ -28,6 +28,29 @@ void test('execDbt: a successful run reports code 0 and its stdout', async () =>
   assert.ok(result.stdout.includes('"a"'));
 });
 
+void test('execDbt: turns colour off in the environment and keeps the rest of it', async () => {
+  const inherited = { DBT_USE_COLORS: process.env.DBT_USE_COLORS, KEPT: process.env.KEPT };
+  process.env.DBT_USE_COLORS = 'true';
+  process.env.KEPT = 'yes';
+  try {
+    const result = await runScript(
+      'const { NO_COLOR, DBT_USE_COLORS, KEPT } = process.env;' +
+        'console.log(JSON.stringify({ NO_COLOR, DBT_USE_COLORS, KEPT }))',
+    );
+
+    assert.deepEqual(JSON.parse(result.stdout), {
+      NO_COLOR: '1',
+      DBT_USE_COLORS: 'false',
+      KEPT: 'yes',
+    });
+  } finally {
+    for (const [name, value] of Object.entries(inherited)) {
+      if (value === undefined) delete process.env[name];
+      else process.env[name] = value;
+    }
+  }
+});
+
 void test('execDbt: a non-zero exit keeps both streams instead of discarding them', async () => {
   const result = await runScript(
     'console.log("compiling"); console.error("Database Error"); process.exit(2)',

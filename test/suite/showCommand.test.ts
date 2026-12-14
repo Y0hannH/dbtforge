@@ -17,7 +17,6 @@ void test('buildShowArgs: selects a node and asks for JSON', () => {
 
   assert.deepEqual(args, [
     '--quiet',
-    '--no-use-colors',
     'show',
     '--output',
     'json',
@@ -31,7 +30,11 @@ void test('buildShowArgs: selects a node and asks for JSON', () => {
 void test('buildShowArgs: global flags precede the subcommand', () => {
   const args = buildShowArgs({ kind: 'node', name: 'm' }, NO_OPTIONS);
   assert.ok(args.indexOf('--quiet') < args.indexOf('show'));
-  assert.ok(args.indexOf('--no-use-colors') < args.indexOf('show'));
+});
+
+void test('buildShowArgs: no colour flag, which dbt 2 warns about', () => {
+  const args = buildShowArgs({ kind: 'node', name: 'm' }, NO_OPTIONS);
+  assert.ok(!args.some((arg) => arg.includes('use-colors')));
 });
 
 void test('buildShowArgs: inline SQL is passed as one argument, never as --select', () => {
