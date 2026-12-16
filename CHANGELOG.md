@@ -2,7 +2,7 @@
 
 All notable changes to the dbt Forge extension are documented in this file.
 
-## [Unreleased]
+## [0.25.3] - 2026-12-16
 
 ### Fixed
 - **Generate Docs writes `catalog.json` on dbt 2.** dbt 2 runs `dbt docs generate` successfully without writing the catalog, so the button left column autocomplete, `*` expansion, the Columns section and `.yml` reconciliation on a stale (or missing) catalog without saying so. The button now reads `dbt --version` and runs `dbt compile --write-catalog` on dbt 2, `dbt docs generate` on dbt 1.x — and when the version can't be read. Refs [#78](https://github.com/Y0hannH/dbtforge/issues/78), [#74](https://github.com/Y0hannH/dbtforge/issues/74).
