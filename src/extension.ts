@@ -22,7 +22,10 @@ import { searchProject } from './commands/search';
 import { selectProfile } from './commands/selectProfile';
 import type { DbtForgeConfig } from './config';
 import { resolveConfig } from './config';
+import { buildCatalogArgs, parseDbtMajorVersion } from './dbt/docsCommand';
+import { resolveDbtExecutable } from './dbt/executable';
 import { DbtLsError, runDbtLs } from './dbt/lsRunner';
+import { execDbt } from './dbt/showRunner';
 import { buildDeferredArgs, buildModifiedArgs, resolveStateDir } from './dbt/stateArgs';
 import { DbtProjectIndex } from './index/dbtProjectIndex';
 import type { DbtNode } from './index/manifestTypes';
@@ -398,14 +401,25 @@ export async function activate(context: vscode.ExtensionContext): Promise<void> 
       if (!index) return;
       runDbt(index, ['compile']);
     }),
-    // catalog.json is what column autocomplete reads, and only `dbt docs generate` writes it —
-    // neither compile nor build does. Without this command the extension had no way to produce
-    // the one file its column suggestions depend on. No explicit reload afterwards: the index
-    // watches catalog.json and picks the new one up on its own.
+    // catalog.json is what column autocomplete reads, and compile/build don't write it on dbt 1.x —
+    // without this command the extension had no way to produce the one file its column
+    // suggestions depend on. dbt 2 runs `docs generate` without writing it, so the command is
+    // picked from the installed major version (issue #78). No explicit reload afterwards: the
+    // index watches catalog.json and picks the new one up on its own.
     vscode.commands.registerCommand('dbtForge.generateDocs', async () => {
       const index = await resolveAnyIndex();
       if (!index) return;
-      runDbt(index, ['docs', 'generate']);
+      const config = index.getConfig();
+      const executable = resolveDbtExecutable(config.pythonPath);
+      let major: number | undefined;
+      if (executable) {
+        const result = await execDbt(executable, ['--version'], {
+          cwd: config.projectDir,
+          timeoutMs: 30_000,
+        });
+        major = parseDbtMajorVersion(`${result.stdout}\n${result.stderr}`);
+      }
+      runDbt(index, buildCatalogArgs(major));
     }),
     vscode.commands.registerCommand('dbtForge.selectProfile', async () => {
       const index = await resolveAnyIndex();
