@@ -137,7 +137,7 @@ Column suggestions come from two independent paths, which explains why they some
 
 Two things trip people up:
 
-- **`catalog.json` is only written by `dbt docs generate`.** Neither `dbt compile`, nor `dbt run`, nor `dbt build` produces or refreshes it. A model can be perfectly compiled and still have no column suggestions. Use the **Generate Docs** button, then re-run it whenever columns change.
+- **`catalog.json` is only written by `dbt docs generate`** (on dbt 2, by `dbt compile --write-catalog`; the **Generate Docs** button picks the right one from `dbt --version`). Neither a plain `dbt compile`, nor `dbt run`, nor `dbt build` produces or refreshes it. A model can be perfectly compiled and still have no column suggestions. Use the **Generate Docs** button, then re-run it whenever columns change.
 - **The alias is mandatory as soon as the model reads more than one table.** `from {{ ref('orders') }} o` gives you `o.`; a second table with no alias gives you nothing to type before the dot, because a bare column could then have come from either.
 
 The alias must sit right after the `ref()`/`source()` call, which is read in the shapes dbt accepts — `ref('model')`, `ref('package', 'model')`, and either with a pinned version (`ref('model', v=2)`). A version given as an expression (`v=var('v')`) gives no suggestions, since it could be any of them. Calls split across lines aren't detected yet.
@@ -185,7 +185,7 @@ Every command is in the Command Palette under **dbt Forge**; most are also on a 
 | `dbtForge.compileFile` | `dbt compile --select path:<file>` for the open file — works even if it isn't in the manifest yet |
 | `dbtForge.parseProject` | `dbt parse` — regenerates `manifest.json` without compiling SQL or hitting the warehouse |
 | `dbtForge.compileProject` | `dbt compile` for the whole project |
-| `dbtForge.generateDocs` | `dbt docs generate` — writes `catalog.json`, which column autocomplete reads |
+| `dbtForge.generateDocs` | `dbt docs generate` (`dbt compile --write-catalog` on dbt 2) — writes `catalog.json`, which column autocomplete reads |
 | `dbtForge.searchModels` | Quick Pick over the project's models, seeds, snapshots, sources, schemas, macros, exposures and columns, opening the one you choose (also a magnifier in the dbt Forge panel's title bar). The id predates the wider search and is kept so existing keybindings still work |
 | `dbtForge.refreshIndex` | Re-reads `manifest.json` / `catalog.json` from disk (does **not** run dbt) |
 | `dbtForge.refreshTags` | Re-reads the tag list from the loaded manifest |
