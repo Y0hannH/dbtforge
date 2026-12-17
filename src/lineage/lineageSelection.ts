@@ -34,8 +34,9 @@ export function rootSelector(entity: LineageEntity): string {
   if (entity.resource_type === 'exposure') return `exposure:${entity.name}`;
   if (isBuiltNode(entity)) return nodeSelector(entity);
   // Metrics, semantic models and saved queries each have a selector method of their own, named for
-  // the resource. A unit test has none worth relying on here, so it goes by name like a model.
-  return entity.resource_type === 'unit_test'
+  // the resource. A unit test has none worth relying on here, and a function is selected by name,
+  // so both go by name like a model.
+  return entity.resource_type === 'unit_test' || entity.resource_type === 'function'
     ? entity.name
     : `${entity.resource_type}:${entity.name}`;
 }

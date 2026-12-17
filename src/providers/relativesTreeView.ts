@@ -127,6 +127,8 @@ function iconFor(node: LineageEntity): string {
       return 'database';
     case 'exposure':
       return 'dashboard';
+    case 'function':
+      return 'symbol-method';
     default:
       return 'symbol-file';
   }

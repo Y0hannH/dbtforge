@@ -11,12 +11,15 @@ import { buildDocIndex } from './docIndex';
 import type { ManifestEntity } from './entityPaths';
 import { isOneNodePerFilePath, PACKAGES_DIR, resolveEntityPath } from './entityPaths';
 import { watchFile } from './fileWatcher';
+import type { FunctionIndex } from './functionIndex';
+import { buildFunctionIndex } from './functionIndex';
 import type { DependencyGraph } from './graph';
 import { buildDependencyGraph } from './graph';
 import type { MacroIndex, MacroRef } from './macroIndex';
 import { buildMacroIndex } from './macroIndex';
 import type {
   DbtDocNode,
+  DbtFunctionNode,
   DbtMacroNode,
   DbtManifest,
   DbtNode,
@@ -78,6 +81,8 @@ export class DbtProjectIndex implements vscode.Disposable {
   private macros: MacroIndex | undefined;
   // Doc block names collide the same way macros do — see docIndex.
   private docs: DocIndex | undefined;
+  // name -> user-defined function, for function() resolution.
+  private functions: FunctionIndex | undefined;
   // normalized absolute file path -> unique_id, to map the active editor to a manifest node.
   private uniqueIdByFilePath = new Map<string, string>();
   // Every tag declared in the project, for the Tags view and `--select tag:x` shortcuts.
@@ -133,6 +138,7 @@ export class DbtProjectIndex implements vscode.Disposable {
       this.sourcesByKey.clear();
       this.macros = undefined;
       this.docs = undefined;
+      this.functions = undefined;
       this.tags = [];
       this.changeEmitter.fire();
       return;
@@ -262,6 +268,7 @@ export class DbtProjectIndex implements vscode.Disposable {
     this.refsByPackage = buildPackageRefIndex(manifest);
     this.macros = buildMacroIndex(manifest);
     this.docs = buildDocIndex(manifest);
+    this.functions = buildFunctionIndex(manifest);
     this.uniqueIdByFilePath.clear();
     this.tags = collectTags(manifest);
 
@@ -394,6 +401,23 @@ export class DbtProjectIndex implements vscode.Disposable {
     return this.manifest?.docs?.[uniqueId];
   }
 
+  /** Resolves the argument of a `function()` — the name of a user-defined function. */
+  resolveFunction(name: string): DbtFunctionNode | undefined {
+    return this.functions?.resolve(name);
+  }
+
+  getAllFunctions(): DbtFunctionNode[] {
+    return this.functions?.all() ?? [];
+  }
+
+  /**
+   * Whether the manifest has a `functions` section at all. Without one, a `function()` that
+   * resolves to nothing says nothing about the call: the manifest just can't answer.
+   */
+  knowsFunctions(): boolean {
+    return this.manifest?.functions !== undefined;
+  }
+
   /** `packageName` is the namespace of a `dbt_utils.star(...)`-style call, when there is one. */
   resolveMacro(name: string, packageName?: string): MacroRef | undefined {
     return this.macros?.resolve(name, packageName);
@@ -417,7 +441,7 @@ export class DbtProjectIndex implements vscode.Disposable {
 
   /**
    * Resolves an id from `parent_map`/`child_map` to whatever it names: a node, a source, an
-   * exposure, or a unit test, semantic model, metric or saved query. getNode() only knows
+   * exposure, a user-defined function, or a unit test, semantic model, metric or saved query. getNode() only knows
    * `manifest.nodes`, which is why the lineage used to lose the sources and exposures its own
    * graph edges pointed at.
    */
@@ -429,7 +453,8 @@ export class DbtProjectIndex implements vscode.Disposable {
       this.manifest?.semantic_models?.[uniqueId] ??
       this.manifest?.metrics?.[uniqueId] ??
       this.manifest?.saved_queries?.[uniqueId] ??
-      this.manifest?.unit_tests?.[uniqueId]
+      this.manifest?.unit_tests?.[uniqueId] ??
+      this.manifest?.functions?.[uniqueId]
     );
   }
 
@@ -442,8 +467,12 @@ export class DbtProjectIndex implements vscode.Disposable {
   }
 
   /** Resolves a caller unique_id from getChildren()/getMacroCallers() to its node or macro. */
-  getAnyEntity(uniqueId: string): DbtNode | DbtMacroNode | undefined {
-    return this.manifest?.nodes[uniqueId] ?? this.manifest?.macros?.[uniqueId];
+  getAnyEntity(uniqueId: string): DbtNode | DbtMacroNode | DbtFunctionNode | undefined {
+    return (
+      this.manifest?.nodes[uniqueId] ??
+      this.manifest?.macros?.[uniqueId] ??
+      this.manifest?.functions?.[uniqueId]
+    );
   }
 
   getCatalogColumns(uniqueId: string): DbtCatalogColumn[] | undefined {

@@ -2,6 +2,7 @@ import type { DbtProjectIndex } from '../index/dbtProjectIndex';
 import type { DependencyGraph } from '../index/graph';
 import type {
   DbtExposureNode,
+  DbtFunctionNode,
   DbtSemanticNode,
   DbtSourceNode,
   LineageEntity,
@@ -66,10 +67,13 @@ function isSource(entity: LineageEntity): entity is DbtSourceNode {
 }
 
 /**
- * What an exposure or a metric says it is — 'dashboard', 'ratio' — which is all there is to put
- * beside its resource type. The rest of the semantic layer declares no kind.
+ * What an exposure, a metric or a function says it is — 'dashboard', 'ratio', 'scalar' — which is
+ * all there is to put beside its resource type. The rest of the semantic layer declares no kind.
  */
 function declaredKind(entity: LineageEntity): string | undefined {
+  if (entity.resource_type === 'function') {
+    return (entity as DbtFunctionNode).config?.type ?? undefined;
+  }
   if (entity.resource_type !== 'exposure' && entity.resource_type !== 'metric') return undefined;
   return (entity as DbtExposureNode | DbtSemanticNode).type;
 }

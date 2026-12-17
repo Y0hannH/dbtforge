@@ -2,6 +2,15 @@
 
 All notable changes to the dbt Forge extension are documented in this file.
 
+## [Unreleased]
+
+### Added
+- **User-defined functions.** dbt 1.11 and 2 keep them in a `functions` section of the manifest, which dbt Forge didn't read.
+  - **They appear in the lineage and in the Parents / Children / Tests panel**, as `function · scalar`. The lineage's Select no longer answers "not in the manifest, run `dbt compile`" for a selection that includes one.
+  - **A function that fails to build is listed in Problems.** Before, a failed build could leave Problems empty: the function was unknown, and the models downstream of it are only skipped.
+  - **`{{ function('...') }}` gets autocomplete, Go to Definition and hover** (signature and description), and a warning when it doesn't resolve.
+  - Not covered yet: Search, Find All References on a function, opening the lineage from a function's own file, and the modified/impacted marks of state-aware builds.
+
 ## [0.25.3] - 2026-12-16
 
 ### Fixed

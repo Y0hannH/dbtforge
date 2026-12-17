@@ -5,6 +5,7 @@
 
 export type CompletionContext =
   | { kind: 'ref'; partial: string }
+  | { kind: 'function'; partial: string }
   | { kind: 'source-name'; partial: string }
   | { kind: 'source-table'; sourceName: string; partial: string };
 
@@ -38,6 +39,7 @@ export function isInsideJinjaExpression(lineTextBeforeIndex: string): boolean {
 }
 
 const REF_PREFIX = /\{\{\s*ref\(\s*['"]([^'"]*)$/;
+const FUNCTION_PREFIX = /\{\{\s*function\(\s*['"]([^'"]*)$/;
 const SOURCE_NAME_PREFIX = /\{\{\s*source\(\s*['"]([^'"]*)$/;
 const SOURCE_TABLE_PREFIX = /\{\{\s*source\(\s*['"]([^'"]+)['"]\s*,\s*['"]([^'"]*)$/;
 
@@ -62,6 +64,11 @@ export function parseCompletionContext(
   const refMatch = REF_PREFIX.exec(lineTextBeforeCursor);
   if (refMatch) {
     return { kind: 'ref', partial: refMatch[1] };
+  }
+
+  const functionMatch = FUNCTION_PREFIX.exec(lineTextBeforeCursor);
+  if (functionMatch) {
+    return { kind: 'function', partial: functionMatch[1] };
   }
 
   return undefined;
@@ -245,6 +252,40 @@ export function findAllSourceCallLocations(
   return findAllSourceCalls(lineText)
     .filter((call) => call.sourceName === sourceName && call.tableName === tableName)
     .map(({ start, end }) => ({ start, end }));
+}
+
+// Only the form dbt documents, `function('name')`. A call written any other way is not matched,
+// so it gets no answer rather than a guess at which argument is the name.
+const FUNCTION_CALL = /\bfunction\(\s*['"]([^'"]+)['"]\s*\)/dg;
+
+export interface FunctionCallMatch extends CallLocation {
+  name: string;
+}
+
+/**
+ * Every `function()` call on a line; the span covers the name argument. Only inside a Jinja tag:
+ * unlike ref, `function` is a word SQL and the body of a JavaScript UDF use for themselves.
+ */
+export function findAllFunctionCalls(lineText: string): FunctionCallMatch[] {
+  const results: FunctionCallMatch[] = [];
+  for (const match of lineText.matchAll(
+    FUNCTION_CALL,
+  ) as IterableIterator<RegExpMatchWithIndices>) {
+    if (!isInsideJinjaExpression(lineText.slice(0, match.index))) continue;
+    const [start, end] = match.indices[1]!;
+    results.push({ name: match[1], start, end });
+  }
+  return results;
+}
+
+/** The `function()` call whose name argument contains `character`. */
+export function findFunctionCallAtPosition(
+  lineText: string,
+  character: number,
+): FunctionCallMatch | undefined {
+  return findAllFunctionCalls(lineText).find(
+    (call) => character >= call.start && character <= call.end,
+  );
 }
 
 function escapeRegExp(literal: string): string {

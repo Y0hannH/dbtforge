@@ -5,6 +5,7 @@ import type { ManifestEntity } from '../index/entityPaths';
 import { readFileLines } from '../index/textFiles';
 import {
   findCallAtPosition,
+  findFunctionCallAtPosition,
   findMacroCallAtPosition,
   findMacroDefinitionLine,
 } from '../sql/jinjaRefParser';
@@ -31,6 +32,12 @@ export class RefSourceDefinitionProvider implements vscode.DefinitionProvider {
 
       const source = index.resolveSource(call.sourceName, call.tableName);
       return source ? this.locateFile(index, source.node) : undefined;
+    }
+
+    const functionCall = findFunctionCallAtPosition(lineText, position.character);
+    if (functionCall) {
+      const fn = index.resolveFunction(functionCall.name);
+      return fn ? this.locateFile(index, fn) : undefined;
     }
 
     const macroCall = findMacroCallAtPosition(lineText, position.character);

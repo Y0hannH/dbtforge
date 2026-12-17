@@ -20,6 +20,9 @@ export interface DbtManifest {
   semantic_models?: Record<string, DbtSemanticNode>;
   metrics?: Record<string, DbtSemanticNode>;
   saved_queries?: Record<string, DbtSemanticNode>;
+  // User-defined functions, in a section of their own since dbt 1.11. Their ids sit in
+  // `parent_map`/`child_map` like any node's.
+  functions?: Record<string, DbtFunctionNode>;
   macros?: Record<string, DbtMacroNode>;
   // `{% docs %}` blocks, keyed by unique_id. Present since the manifest schema versions dbt Forge
   // targets; optional here for the same reason macros are — a partial manifest may omit it.
@@ -162,18 +165,46 @@ export interface DbtSemanticNode {
   depends_on?: { nodes: string[] };
 }
 
+/**
+ * A user-defined function. dbt creates it in the warehouse, but it is not a relation: it has no
+ * materialization, no columns and no catalog entry, which is why it is not a `DbtNode`.
+ */
+export interface DbtFunctionNode {
+  unique_id: string;
+  resource_type: 'function';
+  name: string;
+  package_name: string;
+  path: string; // relative to the package's functions dir
+  original_file_path: string; // the .sql, .py or .js holding the body
+  description?: string;
+  language?: string;
+  arguments?: Array<{ name: string; data_type?: string | null; description?: string }> | null;
+  returns?: { data_type?: string | null } | null;
+  config?: {
+    /** 'scalar', 'aggregate'… */
+    type?: string | null;
+  };
+  depends_on?: {
+    nodes: string[];
+    macros?: string[];
+  };
+}
+
 /** Anything the lineage graph can draw: `parent_map`/`child_map` carry all of these kinds. */
-export type LineageEntity = DbtNode | DbtSourceNode | DbtExposureNode | DbtSemanticNode;
+export type LineageEntity =
+  DbtNode | DbtSourceNode | DbtExposureNode | DbtSemanticNode | DbtFunctionNode;
 
 /**
- * Whether dbt builds it: a model, seed, snapshot, test or analysis does; a source, an exposure and
- * the semantic layer are declarations. `DbtNode.resource_type` is an open string, so a plain
+ * Whether it is one of `manifest.nodes`, built by dbt: a model, seed, snapshot, test or analysis. A
+ * source, an exposure and the semantic layer are declarations, and a function has a section and a
+ * shape of its own. `DbtNode.resource_type` is an open string, so a plain
  * `=== 'source'` check does not narrow the union and this guard does.
  */
 export function isBuiltNode(entity: LineageEntity): entity is DbtNode {
   return (
     entity.resource_type !== 'source' &&
     entity.resource_type !== 'exposure' &&
+    entity.resource_type !== 'function' &&
     !SEMANTIC_RESOURCE_TYPES.has(entity.resource_type)
   );
 }

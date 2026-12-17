@@ -1,0 +1,33 @@
+{
+  "metadata": {
+    "dbt_schema_version": "https://schemas.getdbt.com/dbt/run-results/v6.json",
+    "dbt_version": "2.0.15",
+    "generated_at": "2026-12-17T08:54:28.998165700Z"
+  },
+  "args": {
+    "which": "build"
+  },
+  "results": [
+    {
+      "unique_id": "function.probe.double_it",
+      "status": "error",
+      "execution_time": 1.0271992,
+      "failures": null,
+      "message": "Database Error in function double_it (target\\run\\probe\\functions\\double_it.sql)\n  Parser Error: syntax error at or near \"RETURNS\"\n  \n  LINE 10:     RETURNS integer\n               ^\n  (in run\\probe\\functions\\double_it.sql)"
+    },
+    {
+      "unique_id": "model.probe.base",
+      "status": "success",
+      "execution_time": 0.0179554,
+      "failures": null,
+      "message": "Succeeded"
+    },
+    {
+      "unique_id": "model.probe.uses_udf",
+      "status": "skipped",
+      "execution_time": 0.0000016,
+      "failures": null,
+      "message": "Skipped due to upstream failure"
+    }
+  ]
+}
