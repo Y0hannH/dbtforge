@@ -15,7 +15,8 @@ import type { PreviewTable } from './showOutput';
 import { extractDbtError, parseShowOutput, ShowOutputError } from './showOutput';
 
 export interface DbtShowRequest {
-  /** Python inside the project's venv; empty falls back to `dbt` on PATH, as elsewhere. */
+  /** Where dbt is, as in DbtForgeConfig — see resolveDbtExecutable. */
+  dbtPath: string;
   pythonPath: string;
   projectDir: string;
   profilesDir: string;
@@ -53,13 +54,9 @@ const DEFAULT_TIMEOUT_MS = 120_000;
 const MAX_OUTPUT_BYTES = 64 * 1024 * 1024;
 
 export async function runDbtShow(request: DbtShowRequest): Promise<PreviewTable> {
-  const executable = resolveDbtExecutable(request.pythonPath);
-  if (!executable) {
-    throw new DbtShowError(
-      `no "dbt" executable found next to the configured pythonPath (${request.pythonPath}). ` +
-        'Make sure dbt-core is installed in that venv.',
-    );
-  }
+  const resolved = resolveDbtExecutable(request);
+  if (!resolved.ok) throw new DbtShowError(resolved.reason);
+  const { executable } = resolved;
 
   const args = buildShowArgs(request.target, {
     rowLimit: request.rowLimit,

@@ -157,10 +157,11 @@ export class DbtProjectIndex implements vscode.Disposable {
     }
     if (!parsed && !this.catalogMissingWarned) {
       this.catalogMissingWarned = true;
-      // Not an error: catalog.json only exists after `dbt docs generate`, and column
-      // completion degrading gracefully without it is expected behavior, not a bug.
+      // Not an error: catalog.json only exists once it has been asked for, and column completion
+      // degrading gracefully without it is expected behavior, not a bug. The message names the
+      // command rather than a dbt invocation, which differs between dbt 1.x and 2.
       vscode.window.showInformationMessage(
-        `dbt Forge: no catalog.json found at ${this.config.catalogPath}. Column autocomplete will be limited until "dbt docs generate" is run.`,
+        `dbt Forge: no catalog.json found at ${this.config.catalogPath}. Column autocomplete will be limited until you run "dbt Forge: Generate Docs".`,
       );
     } else if (parsed) {
       this.catalogMissingWarned = false;

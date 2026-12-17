@@ -77,6 +77,7 @@ export class PreviewController implements vscode.Disposable {
       if (this.isSuperseded(controller)) return;
 
       const table = await runDbtShow({
+        dbtPath: config.dbtPath,
         pythonPath: config.pythonPath,
         projectDir: config.projectDir,
         profilesDir: config.profilesDir,

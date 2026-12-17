@@ -108,7 +108,7 @@ function reconcileTable(
       length: column.length,
       message:
         `"${label}" has no column "${column.name}" in catalog.json, so this description ` +
-        `documents nothing. Run dbt docs generate if the column was just added or renamed.`,
+        `documents nothing. Run dbt Forge: Generate Docs if the column was just added or renamed.`,
     });
   }
 
@@ -152,7 +152,7 @@ function reconcileVersions(
         length: column.length,
         message:
           `"${label}" has no column "${column.name}" in any of its versions in catalog.json, so ` +
-          `this description documents nothing. Run dbt docs generate if the column was just ` +
+          `this description documents nothing. Run dbt Forge: Generate Docs if the column was just ` +
           `added or renamed.`,
       });
     }

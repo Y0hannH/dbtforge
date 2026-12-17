@@ -44,7 +44,13 @@
           "type": "string",
           "default": "",
           "scope": "resource",
-          "description": "Path to the Python executable inside the dbt project's venv (e.g. C:/path/.venv/Scripts/python.exe). Leave empty to use 'dbt' from PATH."
+          "description": "Path to the Python executable inside the dbt project's venv (e.g. C:/path/.venv/Scripts/python.exe): dbt is run from that venv. Leave empty to use 'dbt' from PATH. Ignored when dbtForge.dbtPath is set."
+        },
+        "dbtForge.dbtPath": {
+          "type": "string",
+          "default": "",
+          "scope": "resource",
+          "description": "The dbt executable to run, for a dbt that is not installed in a venv — dbt 2's standalone binary, for example. A full path, a path relative to the dbt project root, or a command name found on PATH (dbtf). Takes precedence over dbtForge.pythonPath."
         },
         "dbtForge.projectDir": {
           "type": "string",
@@ -99,7 +105,7 @@
           "type": "boolean",
           "default": false,
           "scope": "resource",
-          "description": "Warn in a schema .yml when the table has columns the file does not document. Off by default: documenting only the columns that need explaining is a legitimate house style. Requires catalog.json (dbt docs generate)."
+          "description": "Warn in a schema .yml when the table has columns the file does not document. Off by default: documenting only the columns that need explaining is a legitimate house style. Requires catalog.json (dbt Forge: Generate Docs)."
         },
         "dbtForge.lineageLocation": {
           "type": "string",

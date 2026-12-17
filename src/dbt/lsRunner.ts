@@ -7,7 +7,8 @@ import { extractDbtError } from './showOutput';
 import { execDbt } from './showRunner';
 
 export interface DbtLsRequest {
-  /** Python inside the project's venv; empty falls back to `dbt` on PATH, as elsewhere. */
+  /** Where dbt is, as in DbtForgeConfig — see resolveDbtExecutable. */
+  dbtPath: string;
   pythonPath: string;
   projectDir: string;
   profilesDir: string;
@@ -47,13 +48,9 @@ const DEFAULT_TIMEOUT_MS = 120_000;
 const UNREAD_OUTPUT_CHARS = 2000;
 
 export async function runDbtLs(request: DbtLsRequest): Promise<string[]> {
-  const executable = resolveDbtExecutable(request.pythonPath);
-  if (!executable) {
-    throw new DbtLsError(
-      `no "dbt" executable found next to the configured pythonPath (${request.pythonPath}). ` +
-        'Make sure dbt-core is installed in that venv.',
-    );
-  }
+  const resolved = resolveDbtExecutable(request);
+  if (!resolved.ok) throw new DbtLsError(resolved.reason);
+  const { executable } = resolved;
 
   // Throws SelectorSyntaxError for an empty selection or a term dbt would read as an option; the
   // message is already written for the person who typed it.

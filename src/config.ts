@@ -1,12 +1,15 @@
 import * as path from 'path';
 import * as vscode from 'vscode';
 
+import { resolveDbtPathSetting } from './dbt/executable';
 import { DEFAULT_ROW_LIMIT, normalizeRowLimit } from './dbt/showCommand';
 import { resolveStateDir } from './dbt/stateArgs';
 
 export interface DbtForgeConfig {
   projectDir: string; // absolute
   pythonPath: string; // absolute or empty (fallback to PATH `dbt`)
+  // The dbt executable itself, for an install that is not in a venv. Wins over pythonPath.
+  dbtPath: string; // absolute, a bare command name, or empty
   manifestPath: string; // absolute
   catalogPath: string; // absolute
   runResultsPath: string; // absolute
@@ -48,6 +51,7 @@ export async function resolveConfig(
   return {
     projectDir,
     pythonPath: cfg.get<string>('pythonPath', ''), // empty string means "fall back to `dbt` on PATH"
+    dbtPath: resolveDbtPathSetting(projectDir, cfg.get<string>('dbtPath', '')),
     manifestPath: path.join(projectDir, manifestPathSetting),
     catalogPath: path.join(projectDir, catalogPathSetting),
     runResultsPath: path.join(projectDir, runResultsPathSetting),
