@@ -2,7 +2,7 @@
 
 All notable changes to the dbt Forge extension are documented in this file.
 
-## [Unreleased]
+## [0.26.0] - 2026-12-17
 
 ### Added
 - **`dbtForge.dbtPath`: point dbt Forge at the dbt executable itself.** dbt 2 is a standalone binary, but dbt could only be found next to a venv's Python (`dbtForge.pythonPath`) or on PATH. The new setting takes a full path, a path relative to the project root, or a command name on PATH such as `dbtf`, and takes precedence over `pythonPath`. A path that doesn't exist is reported, rather than replaced by whichever `dbt` happens to be on PATH.
