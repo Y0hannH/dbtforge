@@ -1,6 +1,7 @@
 import * as vscode from 'vscode';
 
 import type { DbtProjectIndex } from '../index/dbtProjectIndex';
+import { functionSignature } from '../index/functionIndex';
 import { parseCompletionContext } from '../sql/jinjaRefParser';
 
 export class RefSourceCompletionProvider implements vscode.CompletionItemProvider {
@@ -22,6 +23,14 @@ export class RefSourceCompletionProvider implements vscode.CompletionItemProvide
         return index.getAllRefTargets().map((target) => {
           const item = new vscode.CompletionItem(target.name, vscode.CompletionItemKind.Class);
           item.detail = `${target.resourceType} (${target.packageName})`;
+          return item;
+        });
+
+      case 'function':
+        return index.getAllFunctions().map((node) => {
+          const item = new vscode.CompletionItem(node.name, vscode.CompletionItemKind.Function);
+          item.detail = functionSignature(node);
+          if (node.description) item.documentation = node.description;
           return item;
         });
 

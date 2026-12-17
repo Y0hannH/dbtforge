@@ -96,6 +96,7 @@ Then press `F5` in VS Code to launch an Extension Development Host with dbt Forg
 ### Catch mistakes
 
 - **Broken `ref()` / `source()` diagnostics** — a call that doesn't resolve against the manifest (a typo, a renamed or deleted model, a package that doesn't have it) is flagged in the Problems panel and inline.
+- **User-defined functions** (dbt 1.11+) — autocomplete inside `{{ function('...`, Go to Definition onto the function's file, hover with its signature and description, and a warning when a `function()` doesn't resolve. Functions also appear as parents in the lineage and in the Parents / Children / Tests panel, and one that fails to build is listed in Problems.
 - **Private models** — a `ref()` to a model declared `access: private` from a model outside its group is flagged, as dbt would refuse it. It only speaks when the model it is written in is known to the manifest.
 - **Column reconciliation** — in a schema `.yml`, warns when a documented column doesn't exist in the table, and when the same column is documented twice (the second silently overwrites the first in dbt). Quick fixes remove a stale column or add the ones the file leaves out. Reads `catalog.json`, so it stays quiet until `dbt docs generate` has run.
 - **Failing tests in Problems** — a test that failed or warned lands on the line of the `.yml` that declares it, and a model that errored on the first line of its file. Read from `run_results.json`, so it costs no extra dbt run.

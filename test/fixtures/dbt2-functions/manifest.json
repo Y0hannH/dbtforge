@@ -1,0 +1,88 @@
+{
+  "metadata": {
+    "dbt_schema_version": "https://schemas.getdbt.com/dbt/manifest/v12.json",
+    "dbt_version": "2.0.15",
+    "project_name": "probe"
+  },
+  "nodes": {
+    "model.probe.base": {
+      "unique_id": "model.probe.base",
+      "resource_type": "model",
+      "name": "base",
+      "package_name": "probe",
+      "path": "base.sql",
+      "original_file_path": "models/base.sql",
+      "description": "",
+      "language": "sql",
+      "config": {
+        "materialized": "view"
+      },
+      "depends_on": {
+        "nodes": [],
+        "macros": []
+      }
+    },
+    "model.probe.uses_udf": {
+      "unique_id": "model.probe.uses_udf",
+      "resource_type": "model",
+      "name": "uses_udf",
+      "package_name": "probe",
+      "path": "uses_udf.sql",
+      "original_file_path": "models/uses_udf.sql",
+      "description": "",
+      "language": "sql",
+      "config": {
+        "materialized": "view"
+      },
+      "depends_on": {
+        "nodes": [
+          "model.probe.base",
+          "function.probe.double_it"
+        ],
+        "macros": []
+      }
+    }
+  },
+  "sources": {},
+  "functions": {
+    "function.probe.double_it": {
+      "unique_id": "function.probe.double_it",
+      "resource_type": "function",
+      "name": "double_it",
+      "package_name": "probe",
+      "path": "double_it.sql",
+      "original_file_path": "functions/double_it.sql",
+      "description": "Twice the amount.",
+      "language": "sql",
+      "arguments": [
+        {
+          "name": "amount",
+          "data_type": "integer"
+        }
+      ],
+      "returns": {
+        "data_type": "integer"
+      },
+      "config": {
+        "type": "scalar"
+      }
+    }
+  },
+  "parent_map": {
+    "function.probe.double_it": [],
+    "model.probe.base": [],
+    "model.probe.uses_udf": [
+      "function.probe.double_it",
+      "model.probe.base"
+    ]
+  },
+  "child_map": {
+    "function.probe.double_it": [
+      "model.probe.uses_udf"
+    ],
+    "model.probe.base": [
+      "model.probe.uses_udf"
+    ],
+    "model.probe.uses_udf": []
+  }
+}

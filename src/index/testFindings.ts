@@ -1,15 +1,16 @@
 import type { TestSection, TestTarget } from '../yaml/testLocation';
-import type { DbtMacroNode, DbtNode, LineageEntity } from './manifestTypes';
+import type { DbtFunctionNode, DbtMacroNode, DbtNode, LineageEntity } from './manifestTypes';
 import type { NodeRunResult } from './runResults';
 import { formatWhen } from './runResults';
 
 /**
  * Something the last run got wrong, with what a Problems entry needs: the file it lives in, how
- * to find it there, and what to say. A test that failed or warned, or a model that errored.
+ * to find it there, and what to say. A test that failed or warned, or a model or function that
+ * errored.
  */
 export interface RunFinding {
   /** The manifest node — the caller resolves its file from it. */
-  node: DbtNode;
+  node: DbtNode | DbtFunctionNode;
   severity: 'error' | 'warning';
   message: string;
   /** Absent for a singular test or a model, which are whole files: the first line is the location. */
@@ -18,7 +19,7 @@ export interface RunFinding {
 
 export interface TestFindingSource {
   getAllRunResults(): ReadonlyMap<string, NodeRunResult>;
-  getAnyEntity(uniqueId: string): DbtNode | DbtMacroNode | undefined;
+  getAnyEntity(uniqueId: string): DbtNode | DbtMacroNode | DbtFunctionNode | undefined;
   getLineageEntity(uniqueId: string): LineageEntity | undefined;
 }
 
@@ -127,10 +128,11 @@ function flatten(text: string, max = 200): string {
 }
 
 // What a node that is built, rather than tested, can be called in a message.
-const BUILT_KINDS: ReadonlySet<string> = new Set(['model', 'seed', 'snapshot']);
+const BUILT_KINDS: ReadonlySet<string> = new Set(['model', 'seed', 'snapshot', 'function']);
 
 /**
- * Every model, seed or snapshot that errored or partly failed in the last run.
+ * Every model, seed, snapshot or user-defined function that errored or partly failed in the last
+ * run.
  *
  * Skipped is not a finding: a node is skipped because something upstream failed, and that
  * upstream node is the one worth a Problems entry. Listing both would bury the cause under its
@@ -144,7 +146,7 @@ export function collectModelFindings(source: TestFindingSource): RunFinding[] {
     const node = source.getAnyEntity(uniqueId);
     if (!node || !BUILT_KINDS.has(node.resource_type)) continue;
 
-    const built = node as DbtNode;
+    const built = node as DbtNode | DbtFunctionNode;
     findings.push({
       node: built,
       severity: result.outcome === 'failed' ? 'error' : 'warning',
@@ -160,9 +162,9 @@ export function collectRunFindings(source: TestFindingSource): RunFinding[] {
   return [...collectTestFindings(source), ...collectModelFindings(source)];
 }
 
-function describeBuilt(node: DbtNode, result: NodeRunResult): string {
+function describeBuilt(node: DbtNode | DbtFunctionNode, result: NodeRunResult): string {
   const kind = node.resource_type.charAt(0).toUpperCase() + node.resource_type.slice(1);
-  const version = node.version !== undefined && node.version !== null ? ` (v${node.version})` : '';
+  const version = 'version' in node && node.version != null ? ` (v${node.version})` : '';
   const verb = result.outcome === 'warned' ? 'partly failed' : 'failed';
   // dbt's own message is the whole point here: a database error names the column or the table.
   const detail = result.message ? ` — ${flatten(result.message, 300)}` : '';

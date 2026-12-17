@@ -1,8 +1,11 @@
 import * as vscode from 'vscode';
 
 import type { DbtProjectIndex, MacroRef, ModelRef, SourceRef } from '../index/dbtProjectIndex';
+import { functionSignature } from '../index/functionIndex';
+import type { DbtFunctionNode } from '../index/manifestTypes';
 import {
   findCallAtPosition,
+  findFunctionCallAtPosition,
   findMacroCallAtPosition,
   findMacroDefinitionAtPosition,
 } from '../sql/jinjaRefParser';
@@ -40,6 +43,16 @@ export class DbtHoverProvider implements vscode.HoverProvider {
       );
     }
 
+    const functionCall = findFunctionCallAtPosition(lineText, position.character);
+    if (functionCall) {
+      const fn = index.resolveFunction(functionCall.name);
+      if (!fn) return undefined;
+      return new vscode.Hover(
+        functionMarkdown(fn),
+        new vscode.Range(position.line, functionCall.start, position.line, functionCall.end),
+      );
+    }
+
     const macroMatch =
       findMacroDefinitionAtPosition(lineText, position.character) ??
       findMacroCallAtPosition(lineText, position.character);
@@ -72,6 +85,15 @@ function sourceMarkdown(source: SourceRef): vscode.MarkdownString {
   if (source.node.description) {
     md.appendMarkdown(`\n\n${source.node.description}`);
   }
+  return md;
+}
+
+function functionMarkdown(fn: DbtFunctionNode): vscode.MarkdownString {
+  const md = new vscode.MarkdownString();
+  md.appendCodeblock(functionSignature(fn), 'sql');
+  const kind = ['function', fn.config?.type, fn.package_name].filter(Boolean).join(' · ');
+  md.appendMarkdown(`_(${kind})_`);
+  if (fn.description) md.appendMarkdown(`\n\n${fn.description}`);
   return md;
 }
 

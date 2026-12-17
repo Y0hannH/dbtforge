@@ -3,6 +3,7 @@ import * as path from 'path';
 import type {
   DbtDocNode,
   DbtExposureNode,
+  DbtFunctionNode,
   DbtMacroNode,
   DbtNode,
   DbtSemanticNode,
@@ -14,7 +15,13 @@ import type {
 export const PACKAGES_DIR = 'dbt_packages';
 
 export type ManifestEntity =
-  DbtNode | DbtSourceNode | DbtMacroNode | DbtDocNode | DbtExposureNode | DbtSemanticNode;
+  | DbtNode
+  | DbtSourceNode
+  | DbtMacroNode
+  | DbtDocNode
+  | DbtExposureNode
+  | DbtSemanticNode
+  | DbtFunctionNode;
 
 /**
  * Absolute on-disk path for a manifest entity.

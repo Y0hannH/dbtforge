@@ -3,7 +3,12 @@ import * as vscode from 'vscode';
 import type { DbtProjectIndex } from '../index/dbtProjectIndex';
 import { catalogColumnNames } from '../index/entityColumns';
 import { privateRefWarning } from '../index/modelAccess';
-import { findAllDocCalls, findAllRefCalls, findAllSourceCalls } from '../sql/jinjaRefParser';
+import {
+  findAllDocCalls,
+  findAllFunctionCalls,
+  findAllRefCalls,
+  findAllSourceCalls,
+} from '../sql/jinjaRefParser';
 import { reconcileColumns } from '../yaml/columnReconciliation';
 import { parseSchemaEntities } from '../yaml/schemaColumns';
 
@@ -92,6 +97,18 @@ export class DbtDiagnosticsController implements vscode.Disposable {
             ? `No model, seed or snapshot named "${label}" in the manifest. Run dbt compile if it was just added.`
             : `No version "${call.version}" of "${label}" in the manifest. Run dbt compile if it was just added.`;
         diagnostics.push(this.makeDiagnostic(line, call.start, call.end, message));
+      }
+
+      for (const call of index.knowsFunctions() ? findAllFunctionCalls(lineText) : []) {
+        if (index.resolveFunction(call.name)) continue;
+        diagnostics.push(
+          this.makeDiagnostic(
+            line,
+            call.start,
+            call.end,
+            `No function named "${call.name}" in the manifest. Run dbt compile if it was just added.`,
+          ),
+        );
       }
 
       for (const call of findAllSourceCalls(lineText)) {

@@ -2,7 +2,7 @@ import * as vscode from 'vscode';
 
 import type { DbtProjectIndex } from '../index/dbtProjectIndex';
 import type { ManifestEntity } from '../index/entityPaths';
-import type { DbtMacroNode, DbtNode, DbtSourceNode } from '../index/manifestTypes';
+import type { DbtFunctionNode, DbtMacroNode, DbtNode, DbtSourceNode } from '../index/manifestTypes';
 import { isReferenceable } from '../index/refIndex';
 import { readFileLines } from '../index/textFiles';
 import type { CallLocation } from '../sql/jinjaRefParser';
@@ -67,7 +67,7 @@ export class DbtReferenceProvider implements vscode.ReferenceProvider {
 
     const callers = callerIds
       .map((id) => index.getAnyEntity(id))
-      .filter((entity): entity is DbtNode | DbtMacroNode => isScannable(entity));
+      .filter((entity): entity is DbtNode | DbtMacroNode | DbtFunctionNode => isScannable(entity));
 
     const locations: vscode.Location[] = [];
     for (let i = 0; i < callers.length; i += READ_BATCH_SIZE) {
