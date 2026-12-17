@@ -23,11 +23,9 @@ function getTerminal(): vscode.Terminal {
 
 /** Runs a dbt subcommand (e.g. ["build", "--select", "+my_model"]) in a shared integrated terminal. */
 export function runDbtCommand(config: DbtForgeConfig, args: string[]): void {
-  const dbtExecutable = resolveDbtExecutable(config.pythonPath);
-  if (!dbtExecutable) {
-    vscode.window.showErrorMessage(
-      `dbt Forge: no "dbt" executable found next to the configured pythonPath (${config.pythonPath}). Make sure dbt-core is installed in that venv.`,
-    );
+  const resolved = resolveDbtExecutable(config);
+  if (!resolved.ok) {
+    vscode.window.showErrorMessage(`dbt Forge: ${resolved.reason}`);
     return;
   }
 
@@ -35,7 +33,7 @@ export function runDbtCommand(config: DbtForgeConfig, args: string[]): void {
   terminal.show();
   terminal.sendText(`cd ${quotePath(config.projectDir)}`);
   terminal.sendText(
-    `${quoteExecutable(dbtExecutable)} ${[...args, ...profilesDirArgs(config)].join(' ')}`,
+    `${quoteExecutable(resolved.executable)} ${[...args, ...profilesDirArgs(config)].join(' ')}`,
   );
 }
 

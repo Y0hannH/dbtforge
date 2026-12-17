@@ -2,6 +2,14 @@
 
 All notable changes to the dbt Forge extension are documented in this file.
 
+## [Unreleased]
+
+### Added
+- **`dbtForge.dbtPath`: point dbt Forge at the dbt executable itself.** dbt 2 is a standalone binary, but dbt could only be found next to a venv's Python (`dbtForge.pythonPath`) or on PATH. The new setting takes a full path, a path relative to the project root, or a command name on PATH such as `dbtf`, and takes precedence over `pythonPath`. A path that doesn't exist is reported, rather than replaced by whichever `dbt` happens to be on PATH.
+
+### Fixed
+- **Messages about a missing or stale `catalog.json` no longer say to run `dbt docs generate`,** which doesn't write it on dbt 2. The notification and the `.yml` column warnings point to *Generate Docs*, which runs the right command for the installed dbt.
+
 ## [0.25.3] - 2026-12-16
 
 ### Fixed
