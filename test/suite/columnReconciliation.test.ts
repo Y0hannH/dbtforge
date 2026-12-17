@@ -32,7 +32,7 @@ void test('a documented column the table does not have is flagged', () => {
   );
   assert.equal(findings.length, 1);
   assert.match(findings[0].message, /has no column "custmer_id"/);
-  assert.match(findings[0].message, /dbt docs generate/);
+  assert.match(findings[0].message, /Generate Docs/);
 });
 
 void test('case is not a difference: warehouses report it their own way', () => {

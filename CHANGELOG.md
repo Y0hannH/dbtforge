@@ -5,11 +5,15 @@ All notable changes to the dbt Forge extension are documented in this file.
 ## [Unreleased]
 
 ### Added
+- **`dbtForge.dbtPath`: point dbt Forge at the dbt executable itself.** dbt 2 is a standalone binary, but dbt could only be found next to a venv's Python (`dbtForge.pythonPath`) or on PATH. The new setting takes a full path, a path relative to the project root, or a command name on PATH such as `dbtf`, and takes precedence over `pythonPath`. A path that doesn't exist is reported, rather than replaced by whichever `dbt` happens to be on PATH.
 - **User-defined functions.** dbt 1.11 and 2 keep them in a `functions` section of the manifest, which dbt Forge didn't read.
   - **They appear in the lineage and in the Parents / Children / Tests panel**, as `function · scalar`. The lineage's Select no longer answers "not in the manifest, run `dbt compile`" for a selection that includes one.
   - **A function that fails to build is listed in Problems.** Before, a failed build could leave Problems empty: the function was unknown, and the models downstream of it are only skipped.
   - **`{{ function('...') }}` gets autocomplete, Go to Definition and hover** (signature and description), and a warning when it doesn't resolve.
   - Not covered yet: Search, Find All References on a function, opening the lineage from a function's own file, and the modified/impacted marks of state-aware builds.
+
+### Fixed
+- **Messages about a missing or stale `catalog.json` no longer say to run `dbt docs generate`,** which doesn't write it on dbt 2. The notification and the `.yml` column warnings point to *Generate Docs*, which runs the right command for the installed dbt.
 
 ## [0.25.3] - 2026-12-16
 

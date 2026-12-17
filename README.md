@@ -24,7 +24,7 @@ Nothing is sent anywhere. No account, no API key, no third-party backend. dbt Fo
 ### Prerequisites
 
 - VS Code 1.85+
-- A dbt project (`dbt_project.yml`) with its own Python virtual environment (dbt-core + your adapter installed inside it)
+- A dbt project (`dbt_project.yml`) and a dbt that can run it: dbt-core 1.x with your adapter in the project's Python virtual environment, or dbt 2, whose standalone binary needs no venv
 - `manifest.json`, generated at least once (`dbt compile` or `dbt build`) — autocomplete, lineage and the panels read it
 - `catalog.json` (`dbt docs generate`, or the **Generate Docs** button) — column autocomplete on already-built models reads it
 
@@ -64,7 +64,7 @@ Then press `F5` in VS Code to launch an Extension Development Host with dbt Forg
 ### First run
 
 1. Open your dbt project folder (containing `dbt_project.yml`, or nested inside a larger workspace)
-2. Set `dbtForge.pythonPath` to your project's venv Python (e.g. `C:/path/to/project/.venv/Scripts/python.exe`)
+2. Tell dbt Forge where dbt is, unless `dbt` on your PATH is the right one: `dbtForge.pythonPath` for a dbt installed in a venv (e.g. `C:/path/to/project/.venv/Scripts/python.exe`), or `dbtForge.dbtPath` for the executable itself (e.g. dbt 2's binary)
 3. Run `dbt compile` (or `dbt build`) at least once so `manifest.json` exists
 4. Run **dbt Forge: Generate Docs** (the 📖 button in the panel's title bar) so `catalog.json` exists — column autocomplete needs it
 5. Open a model `.sql` file — autocomplete, CodeLens, and the Parents/Children/Tests panel activate automatically
@@ -239,6 +239,7 @@ The same actions are also under the **dbt Forge** icon in the editor's title bar
 | Setting | Default | Description |
 |---|---|---|
 | `dbtForge.pythonPath` | `""` | Path to the Python executable inside your dbt project's venv. Empty falls back to `dbt` on PATH |
+| `dbtForge.dbtPath` | `""` | The dbt executable to run: a full path, a path relative to the project root, or a command name on PATH (`dbtf`). Takes precedence over `pythonPath`. A value that points at nothing is an error, never a silent fallback to another dbt |
 | `dbtForge.projectDir` | `""` | Path to the dbt project root. Auto-detected (including nested inside a larger workspace) if left empty |
 | `dbtForge.profilesDir` | `""` | Directory holding `profiles.yml`, for the environment picker. Empty looks where dbt does: `DBT_PROFILES_DIR`, the project root, then `~/.dbt`. When set, it is also passed as `--profiles-dir` |
 | `dbtForge.manifestPath` | `target/manifest.json` | Path to `manifest.json`, relative to the project root |
@@ -262,8 +263,8 @@ dbt Forge does not collect any data and has no network calls of its own:
 - State-aware builds read a second, *reference* `manifest.json` from a folder you choose. **Use Current Manifest as Reference** copies your project's own manifest into the extension's own storage — never into your project, so nothing appears in `git status` and dbt Forge still adds no file to your project
 - Reads `profiles.yml` to list the profiles and targets you can switch between. It is only ever read, never modified, and nothing from it — credentials included — leaves your machine or is written to your settings; switching environments only changes the `--profile`/`--target` flags on the command line
 - Your environment choice, and the reference folder you pick, are stored in VS Code's workspace state, not in a committed `.vscode/settings.json`
-- Runs `dbt` through your own configured Python environment, in your own integrated terminal
-- **Data preview queries your warehouse** — it runs `dbt show` through your own venv and your own profile, so rows travel between your warehouse and your machine exactly as they would if you ran `dbt show` yourself. The extension stores no credentials and opens no connection of its own, but a preview is not an offline operation: it costs a query against whichever target you are pointed at
+- Runs your own `dbt` — the one you configured, or the one on your PATH — in your own integrated terminal
+- **Data preview queries your warehouse** — it runs `dbt show` with your own dbt and your own profile, so rows travel between your warehouse and your machine exactly as they would if you ran `dbt show` yourself. The extension stores no credentials and opens no connection of its own, but a preview is not an offline operation: it costs a query against whichever target you are pointed at
 - No telemetry, no backend, no external service — everything happens on your machine
 
 ---
@@ -308,7 +309,7 @@ Not yet placed: renaming a model across its `ref()` call sites and `.yml`; a pro
 | Extension Host | TypeScript + VS Code Extension API |
 | Lineage Webview | React + React Flow + dagre (auto-layout), bundled locally — no CDN |
 | Data Source | Reads `manifest.json` / `catalog.json` / `run_results.json` / `target/compiled/*.sql` directly, plus a reference `manifest.json` for state-aware builds, with a file watcher to stay in sync. `profiles.yml` is read (never written) to list the environments you can switch between |
-| dbt Execution | Runs the `dbt` executable from your configured venv (`Scripts/`/`bin/`) in the integrated terminal — except data preview, which spawns `dbt show` directly so it can read the rows back |
+| dbt Execution | Runs the configured `dbt` executable (`dbtForge.dbtPath`, else your venv's `Scripts/`/`bin/`, else PATH) in the integrated terminal — except data preview, which spawns `dbt show` directly so it can read the rows back |
 
 ## Contributing
 

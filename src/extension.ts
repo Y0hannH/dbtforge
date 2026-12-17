@@ -148,6 +148,7 @@ export async function activate(context: vscode.ExtensionContext): Promise<void> 
     const config = index.getConfig();
     try {
       return await runDbtLs({
+        dbtPath: config.dbtPath,
         pythonPath: config.pythonPath,
         projectDir: config.projectDir,
         profilesDir: config.profilesDir,
@@ -410,10 +411,11 @@ export async function activate(context: vscode.ExtensionContext): Promise<void> 
       const index = await resolveAnyIndex();
       if (!index) return;
       const config = index.getConfig();
-      const executable = resolveDbtExecutable(config.pythonPath);
+      // An unresolved dbt is not reported here: runDbt() below says so.
+      const resolved = resolveDbtExecutable(config);
       let major: number | undefined;
-      if (executable) {
-        const result = await execDbt(executable, ['--version'], {
+      if (resolved.ok) {
+        const result = await execDbt(resolved.executable, ['--version'], {
           cwd: config.projectDir,
           timeoutMs: 30_000,
         });
